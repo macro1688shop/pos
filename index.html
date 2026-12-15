@@ -14,32 +14,137 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
   html,body{margin:0;height:100%;background:#111;overflow:hidden}
-  body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);box-sizing:border-box}
+  body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
   iframe{display:block;width:100%;height:100%;border:0;background:#f4f5f7}
   #load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#eee;font:16px system-ui,sans-serif;background:#111;transition:opacity .3s;z-index:2}
   #load img{width:96px;height:96px;border-radius:22px}
   #load a{color:#e9a825}
+  /* camera scanner (runs here, in the top page, so iPhone allows the camera) */
+  #scan{position:fixed;inset:0;background:#000;z-index:10;display:none;font:16px system-ui,sans-serif;color:#fff}
+  #scan.on{display:block}
+  #scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  #scan .aim{position:absolute;left:10%;right:10%;top:34%;height:22%;border:3px solid rgba(255,255,255,.85);border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.35);transition:border-color .15s}
+  #scan .aim.hit{border-color:#2ecc71}
+  #smsg{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 14px);text-align:center}
+  #smsg span{display:inline-block;background:rgba(0,0,0,.7);padding:8px 14px;border-radius:20px;max-width:100%;word-break:break-word}
+  #smsg span.ok{background:#1e8e4e}
+  #smsg span.bad{background:#c0392b}
+  #scan .bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px 12px calc(env(safe-area-inset-bottom) + 12px)}
+  #scan .bar button,#scan .bar label{flex:1;border:0;border-radius:12px;padding:15px 8px;font:600 17px system-ui,sans-serif;text-align:center;color:#fff;cursor:pointer}
+  #sx{background:#c0392b}
+  #scan .bar label{background:#2d6cdf}
+  #scan .bar input{display:none}
 </style>
 </head>
 <body>
 <div id="load"><img src="apple-touch-icon.png" alt=""><div>កំពុងបើក Macro1688 POS...</div><a id="direct" href="#" style="display:none">បើកមិនឡើង? ចុចទីនេះ</a></div>
 <iframe id="app" title="Macro1688 POS" allow="camera; clipboard-write"></iframe>
+<div id="scan">
+  <video id="sv" playsinline muted autoplay></video>
+  <div class="aim" id="saim"></div>
+  <div id="smsg"><span>កំពុងបើកកាមេរ៉ា...</span></div>
+  <div class="bar">
+    <button id="sx" type="button">✕ បិទ</button>
+    <label>📷 ថតរូប<input id="sf" type="file" accept="image/*" capture="environment"></label>
+  </div>
+</div>
 <script>
   // ⬇⬇ Web app URL របស់ POS (បញ្ចប់ដោយ /exec)
   const APP_URL = 'https://script.google.com/macros/s/AKfycbx6zXlyNYLHEv8fBbyKTuwUCs_aZV_qys8YeUlt_hHnNaNDCpHbRom32ReRbPWOt0dS/exec';
+  const ZX_URL = 'https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js';
 
   const KEY = 'pos_k';
   const get = () => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } };
   const put = v => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} };
+  const fromPOS = o => /\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(o);
 
-  // The POS sends its login key here, so the app stays signed in after it is closed (until midnight).
+  // ---------- camera scanner ----------
+  const $ = id => document.getElementById(id);
+  let cur = null, zxP = null, msgT = 0;
+  function loadZX() {
+    if (window.ZXingBrowser) return Promise.resolve();
+    if (zxP) return zxP;
+    zxP = new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = ZX_URL;
+      s.onload = res; s.onerror = () => { zxP = null; rej(new Error('zx')); };
+      document.head.appendChild(s);
+    });
+    return zxP;
+  }
+  function reader() {
+    const Z = ZXingBrowser, F = Z.BarcodeFormat;
+    const r = new Z.BrowserMultiFormatReader(new Map(), { delayBetweenScanAttempts: 120, delayBetweenScanSuccess: 300 });
+    r.possibleFormats = [F.CODE_128, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_39, F.QR_CODE];
+    return r;
+  }
+  function idleText() { return cur && cur.multi ? 'ស្កេនបន្តបាន · ចុច ✕ ពេលរួច' : 'ដាក់ barcode ក្នុងប្រអប់'; }
+  function msg(t, kind, keep) {
+    const s = $('smsg').firstChild; s.textContent = t; s.className = kind || '';
+    clearTimeout(msgT);
+    if (!keep) msgT = setTimeout(() => { if (cur) { s.textContent = idleText(); s.className = ''; } }, 2500);
+  }
+  function hit() { const a = $('saim'); a.classList.add('hit'); setTimeout(() => a.classList.remove('hit'), 400); try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} }
+  function send(c, data) { try { c.src.postMessage(Object.assign({ id: c.id }, data), c.origin); } catch (e) {} }
+  function got(text) {
+    const c = cur; if (!c || !text) return;
+    if (c.multi) {
+      const now = Date.now();
+      if (text === c.last && now - c.lastT < 1500) return;
+      c.last = text; c.lastT = now;
+      hit(); msg('✓ ' + text, 'ok'); send(c, { pos_scan_res: text });
+    } else {
+      hit(); send(c, { pos_scan_res: text }); closeScan();
+    }
+  }
+  function stopCam() { try { cur && cur.ctl && cur.ctl.stop(); } catch (e) {} try { $('sv').srcObject = null; } catch (e) {} }
+  function closeScan() {
+    const c = cur; stopCam(); cur = null; $('scan').classList.remove('on');
+    if (c) send(c, { pos_scan_end: 1 });
+  }
+  async function openScan(id, src, origin, multi) {
+    if (cur) closeScan();
+    const c = cur = { id, src, origin, multi: !!multi, last: '', lastT: 0, ctl: null };
+    $('scan').classList.add('on'); msg('កំពុងបើកកាមេរ៉ា...', '', true);
+    try { await loadZX(); } catch (e) { if (cur === c) msg('ទាញកម្មវិធីស្កេនមិនបាន · ពិនិត្យអ៊ីនធឺណិត ហើយសាកម្តងទៀត', 'bad', true); return; }
+    try {
+      const ctl = await reader().decodeFromConstraints(
+        { audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+        $('sv'), res => { if (res && cur === c) got(res.getText()); });
+      if (cur !== c) { try { ctl.stop(); } catch (e) {} return; }
+      c.ctl = ctl; msg(idleText(), '', true);
+    } catch (e) {
+      if (cur === c) msg('បើកកាមេរ៉ាមិនបាន · អនុញ្ញាតកាមេរ៉ាឲ្យ POS ឬចុច 📷 ថតរូប', 'bad', true);
+    }
+  }
+  $('sx').addEventListener('click', () => closeScan());
+  $('sf').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || !cur) return;
+    const c = cur; msg('កំពុងអានរូប...', '', true);
+    try {
+      await loadZX(); const url = URL.createObjectURL(f);
+      try { const res = await reader().decodeFromImageUrl(url); if (cur === c) got(res.getText()); }
+      finally { URL.revokeObjectURL(url); }
+    } catch (err) { if (cur === c) msg('រក barcode មិនឃើញក្នុងរូប · ថតឲ្យជិត និងច្បាស់', 'bad'); }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && cur) closeScan(); });
+
+  // ---------- messages from the POS ----------
   window.addEventListener('message', e => {
-    if (!/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(e.origin)) return;
+    if (!fromPOS(e.origin)) return;
     const d = e.data;
-    if (d && typeof d === 'object' && 'pos_k' in d) {
+    if (!d || typeof d !== 'object') return;
+    // The POS sends its login key here, so the app stays signed in after it is closed (until midnight).
+    if ('pos_k' in d) {
       const k = String(d.pos_k || '');
       if (!k || /^[A-Za-z0-9]{20,80}$/.test(k)) put(k);
+      return;
     }
+    // The POS asks whether this page can scan for it.
+    if (d.pos_hello) { try { e.source.postMessage({ pos_wrap: 2, scan: 1 }, e.origin); } catch (err) {} return; }
+    // The POS asks to scan a barcode (multi = keep the camera open for many scans).
+    if (typeof d.pos_scan === 'string' && /^[A-Za-z0-9]{1,40}$/.test(d.pos_scan)) { openScan(d.pos_scan, e.source, e.origin, !!d.multi); return; }
+    // The POS tells us what a scan did (shown on the camera screen).
+    if (typeof d.pos_scan_msg === 'string' && cur && cur.id === d.pos_scan_msg && cur.origin === e.origin) { msg(String(d.text || '').slice(0, 120), d.ok ? 'ok' : 'bad'); return; }
   });
 
   const f = document.getElementById('app'), l = document.getElementById('load'), d = document.getElementById('direct');
