@@ -149,7 +149,19 @@
 
   const f = document.getElementById('app'), l = document.getElementById('load'), d = document.getElementById('direct');
   const k = get();
-  const url = APP_URL + (k ? '?k=' + encodeURIComponent(k) : '');
+  // Open one POS page straight away, e.g. ?page=xdesk for the Order Desk (Telegram menu button).
+  const pg = (new URLSearchParams(location.search).get('page') || '').toLowerCase();
+  const qs = [];
+  if (k) qs.push('k=' + encodeURIComponent(k));
+  if (/^x?[a-z]{2,20}$/.test(pg)) qs.push('page=' + pg);
+  const url = APP_URL + (qs.length ? '?' + qs.join('&') : '');
+  // Inside Telegram: use the full screen height.
+  if (/tgWebApp/.test(location.hash + location.search)) {
+    const t = document.createElement('script');
+    t.src = 'https://telegram.org/js/telegram-web-app.js';
+    t.onload = () => { try { Telegram.WebApp.ready(); Telegram.WebApp.expand(); } catch (err) {} };
+    document.head.appendChild(t);
+  }
   d.href = url;
   f.addEventListener('load', () => { l.style.opacity = 0; setTimeout(() => l.remove(), 300); });
   setTimeout(() => { d.style.display = 'block'; }, 12000);
