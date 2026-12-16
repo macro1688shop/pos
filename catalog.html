@@ -164,7 +164,7 @@ function text(short){
   var t='សួស្តី '+D.shop+' ខ្ញុំចង់កុម្ម៉ង់:\n'+cart.map(function(e,i){return (i+1)+'. '+e.c+(short?'':' '+e.n)+' x'+e.q+' = '+money(e.pr*e.q);}).join('\n');
   return t+'\nសរុប: '+money(total())+(short?'':' (មិនទាន់គិតថ្លៃដឹក)');
 }
-function mlink(){if(!D.fb)return '';var u=D.fb+'?text=';var a=encodeURIComponent(text());if(a.length<=1800)return u+a;a=encodeURIComponent(text(1));return a.length<=1800?u+a:D.fb;}
+function mlink(){return D.fb||'';}
 function bar(){var n=count();$('cbar').hidden=!n;document.body.classList.toggle('hc',!!n);$('cn').textContent=n;$('ct').textContent=money(total());}
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){$('toast').hidden=true;},2600);}
 function add(c,q){var e=cart.filter(function(x){return x.c===c;})[0];if(e)e.q=Math.min(99,e.q+q);else{var l=line(c,q);if(!l)return false;cart.push(l);}save();bar();return true;}
@@ -173,7 +173,7 @@ function cdraw(){
   $('ctot').textContent=money(total());var has=cart.length>0, u=has?mlink():'';
   $('msn').hidden=!u;if(u)$('msn').href=u;$('ord').disabled=!has;$('clr').hidden=!has;
 }
-function copen(){cdraw();$('cmsg').textContent=D.fb?'ចុច «ផ្ញើកុម្ម៉ង់ក្នុង Messenger» ខ្ញុំនឹងចម្លងសារជូន។ បើ Messenger មិនដាក់សារស្រាប់ សូមចុចសង្កត់ប្រអប់សារ → Paste → ផ្ញើ':'ចុចចម្លងសារ ហើយផ្ញើមក '+D.shop+' ក្នុង Messenger ឬ Telegram';if(!$('cdlg').open){if($('cdlg').showModal)$('cdlg').showModal();else $('cdlg').setAttribute('open','');}}
+function copen(){cdraw();$('cmsg').textContent=D.fb?'ចុច «ផ្ញើកុម្ម៉ង់ក្នុង Messenger» សារនឹងចម្លងទុកស្រាប់។ ពេល Messenger បើក សូមចុចសង្កត់ប្រអប់សារ → Paste → ផ្ញើ':'ចុចចម្លងសារ ហើយផ្ញើមក '+D.shop+' ក្នុង Messenger ឬ Telegram';if(!$('cdlg').open){if($('cdlg').showModal)$('cdlg').showModal();else $('cdlg').setAttribute('open','');}}
 function cclose(){if($('cdlg').close)$('cdlg').close();else $('cdlg').removeAttribute('open');}
 function copy(t){
   if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(function(){return true;},function(){return old(t);});
@@ -198,7 +198,7 @@ $('clr').onclick=function(){cart=[];save();bar();cdraw();$('cmsg').textContent='
 $('clist').onclick=function(e){var b=e.target.closest('button'),r=e.target.closest('.ci');if(!b||!r)return;var x=cart[Number(r.dataset.n)];if(!x)return;var a=b.dataset.a;
   if(a==='p'&&x.q<99)x.q++;else if(a==='m'){if(x.q>1)x.q--;else a='rm';}if(a==='rm')cart.splice(Number(r.dataset.n),1);save();bar();cdraw();};
 $('ord').onclick=function(){if(!cart.length)return;var t=text();copy(t).then(function(ok){$('cmsg').textContent=(ok?'✅ ចម្លងហើយ · ផ្ញើសារនេះមក '+D.shop+': ':'សូមចម្លងសារនេះ: ')+t;});};
-$('msn').onclick=function(){if(!cart.length)return false;$('msn').href=mlink();copy(text()).then(function(ok){$('cmsg').textContent=ok?'✅ ចម្លងសារហើយ · បើ Messenger មិនដាក់សារស្រាប់ សូមចុចសង្កត់ប្រអប់សារ → Paste → ផ្ញើ':'សូមចម្លងសារនេះ ហើយផ្ញើក្នុង Messenger: '+text();});};
+$('msn').onclick=function(){if(!cart.length)return false;$('msn').href=mlink();copy(text()).then(function(ok){$('cmsg').textContent=ok?'✅ ចម្លងសារហើយ · ក្នុង Messenger សូមចុចសង្កត់ប្រអប់សារ → Paste → ផ្ញើ':'សូមចម្លងសារនេះ ហើយផ្ញើក្នុង Messenger: '+text();});};
 get('cat=json').then(function(d){
   D=d;document.title=d.shop+(cat?' · '+catName(cat):'');$('shop').textContent=d.shop;
   if(d.logo)$('logo').innerHTML='<img src="'+esc(d.logo)+'" alt="">';
