@@ -58,9 +58,18 @@ body.hc main{padding-bottom:96px}
 .ci img{width:52px;height:52px;object-fit:cover;border-radius:8px;flex:none;background:var(--card)}
 .ci .t{flex:1}.ci .t b{display:block;font-size:14px;line-height:1.35}.ci .t span{color:var(--mut);font-size:12px}
 .ci .q{display:flex;align-items:center;gap:6px}.ci .q button{width:36px;height:36px;border-radius:9px;border:1px solid var(--mut);background:none;color:var(--ink);font-size:18px}.ci .q b{min-width:22px;text-align:center}
-.ci .rm{border:0;background:none;color:#c62828;font-size:13px;padding:4px;min-height:32px}
+.ci .rm{border:0;background:none;color:#c62828;font:inherit;font-size:14px;padding:4px 0;min-height:32px;text-decoration:underline}
+.ci img:not([src]){visibility:hidden}
 .sum{display:flex;justify-content:space-between;font-size:18px;font-weight:700;padding:12px 16px 2px}.sum b{color:var(--or);font-size:22px}
 .cf{padding:6px 16px 16px}.cf .ship{color:var(--mut);font-size:13px;margin:0 0 10px}
+.frm{display:grid;gap:10px;margin:4px 0 12px}.frm label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.frm input,.frm textarea{font:inherit;font-size:16px;font-weight:400;padding:9px 12px;border-radius:10px;border:1px solid var(--mut);background:var(--card);color:var(--ink);width:100%}
+.frm .bad{border-color:#c62828;outline:2px solid #c6282855}
+.frm .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.order.go{background:#1b8a3a;color:#fff}.order:disabled{opacity:.6}
+.or{text-align:center;color:var(--mut);font-size:13px;margin:16px 0 4px;display:flex;align-items:center;gap:8px}.or::before,.or::after{content:'';flex:1;border-top:1px solid light-dark(#0002,#fff2)}
+.done{text-align:center;padding:18px 8px 8px}.done b{display:block;font-size:20px;color:#1b8a3a;margin-bottom:6px}.done p{margin:4px 0;color:var(--ink)}
+.err{color:#c62828;font-weight:600}
 .lnk{display:block;margin:10px auto 0;border:0;background:none;color:var(--mut);font:inherit;font-size:14px;text-decoration:underline;min-height:40px}
 </style></head><body>
 <header><div class="brand"><span class="logo" id="logo">M</span><span id="shop">Macro1688</span></div>
@@ -78,8 +87,16 @@ body.hc main{padding-bottom:96px}
 <div class="toast" id="toast" hidden></div>
 <dialog id="cdlg"><div class="ch"><h2>🛒 កន្ត្រករបស់ខ្ញុំ</h2><button class="x" id="ccls" aria-label="បិទ">✕</button></div>
 <div class="cl" id="clist"></div>
-<div class="sum"><span>សរុប</span><b id="ctot">$0</b></div>
-<div class="cf"><p class="ship">តម្លៃនេះមិនទាន់គិតថ្លៃដឹកទេ</p>
+<div class="sum" id="csum"><span>សរុប</span><b id="ctot">$0</b></div>
+<div class="cf" id="cf"><p class="ship">តម្លៃនេះមិនទាន់គិតថ្លៃដឹកទេ · ហាងនឹងទូរស័ព្ទបញ្ជាក់ថ្លៃដឹក</p>
+<div class="frm"><label>លេខទូរស័ព្ទ *<input id="fph" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="012 345 678"></label>
+<label>ទីតាំងដឹក *<textarea id="fad" rows="2" maxlength="200" placeholder="ផ្ទះលេខ ផ្លូវ ភូមិ សង្កាត់ ខណ្ឌ ឬខេត្ត"></textarea></label>
+<label>ឈ្មោះ<input id="fnm" autocomplete="name" maxlength="60"></label>
+<label>ចំណាំ<input id="fnt" maxlength="150" placeholder="ឧ. ម៉ោងទទួល"></label>
+<input id="fhp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true"></div>
+<button class="order go" id="send">✅ ផ្ញើកុម្ម៉ង់</button>
+<div class="msg" id="smsg"></div>
+<p class="or" id="orl">ឬ ផ្ញើតាម Messenger</p>
 <a class="order m" id="msn" href="#" target="_blank" rel="noopener" hidden>💬 ផ្ញើកុម្ម៉ង់ក្នុង Messenger</a>
 <button class="order" id="ord" style="margin-top:8px">📋 ចម្លងសារកុម្ម៉ង់</button>
 <div class="msg" id="cmsg"></div>
@@ -152,7 +169,7 @@ function show(){
   $('qn').textContent=qty;
 }
 var CK='m1688_cart', cart=[];
-function save(){try{localStorage.setItem(CK,JSON.stringify(cart.map(function(e){return {c:e.c,q:e.q};})));}catch(e){}}
+function save(){nonce='';try{localStorage.setItem(CK,JSON.stringify(cart.map(function(e){return {c:e.c,q:e.q};})));}catch(e){}}
 function find(c){for(var i=0;i<D.items.length;i++){var p=D.items[i];if(p.c===c)return {p:p,k:null};for(var j=0;j<p.cols.length;j++)if(p.cols[j].c===c)return {p:p,k:p.cols[j]};}return null;}
 function line(c,q){var f=find(c);if(!f||(f.k&&!f.k.ok))return null;var k=f.k;
   return {c:c,q:Math.max(1,Math.min(99,Math.round(Number(q))||1)),n:f.p.n+(k&&k.l&&k.l!==k.x?' · '+k.l:''),pr:k&&k.p?k.p:f.p.p,im:k&&k.i?k.c:f.p.t,tb:k&&k.i?0:(f.p.tb?1:0)};}
@@ -170,11 +187,33 @@ function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(
 function add(c,q){var e=cart.filter(function(x){return x.c===c;})[0];if(e)e.q=Math.min(99,e.q+q);else{var l=line(c,q);if(!l)return false;cart.push(l);}save();bar();return true;}
 function cdraw(){
   $('clist').innerHTML=cart.length?cart.map(function(e,i){var s=imgs[e.im]||'';if(e.im&&!s)need(e.im,e.tb);return '<div class="ci" data-n="'+i+'">'+(e.im&&!none[e.im]?'<img data-i="'+esc(e.im)+'"'+(s?' src="'+esc(s)+'"':'')+' alt="">':'')+'<div class="t"><b>'+esc(e.n)+'</b><span>'+esc(e.c)+' · '+money(e.pr)+'</span><br><button class="rm" data-a="rm">ដកចេញ</button></div><div class="q"><button data-a="m" aria-label="ដក">−</button><b>'+e.q+'</b><button data-a="p" aria-label="បន្ថែម">+</button></div></div>';}).join(''):'<p class="empty">កន្ត្រកទទេ</p>';
+  if(!cart.length&&done)$('clist').innerHTML='<div class="done"><b>✅ បានទទួលកុម្ម៉ង់</b><p>លេខកុម្ម៉ង់ '+esc(done.id)+' · '+esc(done.t)+'</p><p>ហាងនឹងទូរស័ព្ទបញ្ជាក់ថ្លៃដឹក និងពេលដឹកឆាប់ៗ។ អរគុណ!</p>'+(done.gone?'<p class="err">'+done.gone+' មុខអស់ស្តុក មិនបានដាក់ចូលទេ</p>':'')+'</div>';
+  $('cf').hidden=!cart.length;$('csum').hidden=!cart.length;
   $('ctot').textContent=money(total());var has=cart.length>0, u=has?mlink():'';
   $('msn').hidden=!u;if(u)$('msn').href=u;$('ord').disabled=!has;$('clr').hidden=!has;
 }
-function copen(){cdraw();$('cmsg').textContent=D.fb?'ចុច «ផ្ញើកុម្ម៉ង់ក្នុង Messenger» សារនឹងចម្លងទុកស្រាប់។ ពេល Messenger បើក សូមចុចសង្កត់ប្រអប់សារ → Paste → ផ្ញើ':'ចុចចម្លងសារ ហើយផ្ញើមក '+D.shop+' ក្នុង Messenger ឬ Telegram';if(!$('cdlg').open){if($('cdlg').showModal)$('cdlg').showModal();else $('cdlg').setAttribute('open','');}}
+function copen(){if(cart.length)done=null;fillMe();cdraw();$('smsg').textContent='';$('cmsg').textContent=D.fb?'ចុច «ផ្ញើកុម្ម៉ង់ក្នុង Messenger» សារនឹងចម្លងទុកស្រាប់។ ពេល Messenger បើក សូមចុចសង្កត់ប្រអប់សារ → Paste → ផ្ញើ':'ចុចចម្លងសារ ហើយផ្ញើមក '+D.shop+' ក្នុង Messenger ឬ Telegram';if(!$('cdlg').open){if($('cdlg').showModal)$('cdlg').showModal();else $('cdlg').setAttribute('open','');}}
 function cclose(){if($('cdlg').close)$('cdlg').close();else $('cdlg').removeAttribute('open');}
+var MK='m1688_me', nonce='', sending=0, done=null;
+function me(){try{return JSON.parse(localStorage.getItem(MK)||'{}')||{};}catch(e){return {};}}
+function fillMe(){var m=me();if(!$('fph').value)$('fph').value=m.p||'';if(!$('fad').value)$('fad').value=m.a||'';if(!$('fnm').value)$('fnm').value=m.n||'';}
+function ph(v){var d=String(v||'').replace(/[០-៩]/g,function(x){return String(x.charCodeAt(0)-0x17E0);}).replace(/\D/g,'');if(d.indexOf('855')===0)d='0'+d.slice(3);return /^0\d{8,9}$/.test(d)?d:'';}
+var ERR={phone:'លេខទូរស័ព្ទមិនត្រឹមត្រូវ (ឧ. 012 345 678)',addr:'សូមសរសេរទីតាំងដឹក',empty:'កន្ត្រកទទេ',gone:'ទំនិញក្នុងកន្ត្រកអស់ស្តុកហើយ · សូមបើកទំព័រម្តងទៀត',busy:'ផ្ញើច្រើនដងពេក · សូមរង់ចាំបន្តិច ឬផ្ញើតាម Messenger',net:'ផ្ញើមិនចេញ · សូមពិនិត្យអ៊ីនធឺណិត ហើយចុចម្តងទៀត ឬផ្ញើតាម Messenger'};
+function post(b){return fetch(API,{method:'POST',body:JSON.stringify(b)}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
+function send(){
+  if(sending||!cart.length)return;var p=ph($('fph').value),a=$('fad').value.trim(),bad='';
+  $('fph').classList.toggle('bad',!p);$('fad').classList.toggle('bad',a.length<4);
+  if(!p)bad=ERR.phone;else if(a.length<4)bad=ERR.addr;
+  if(bad){$('smsg').innerHTML='<span class="err">'+esc(bad)+'</span>';(p?$('fad'):$('fph')).focus();return;}
+  try{localStorage.setItem(MK,JSON.stringify({p:p,a:a,n:$('fnm').value.trim()}));}catch(e){}
+  if(!nonce)nonce=Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  sending=1;$('send').disabled=true;$('send').textContent='⏳ កំពុងផ្ញើ...';$('smsg').textContent='';
+  var tot=money(total());
+  post({kind:'cat_order',n:nonce,hp:$('fhp').value,phone:p,addr:a,name:$('fnm').value.trim(),note:$('fnt').value.trim(),items:cart.map(function(e){return {c:e.c,q:e.q};})}).then(function(r){
+    if(!r||!r.ok){$('smsg').innerHTML='<span class="err">'+esc(ERR[r&&r.err]||ERR.net)+'</span>';if(r&&r.err==='gone'){cart=[];save();bar();}return;}
+    done={id:r.id,t:r.total?money(r.total):tot,gone:r.gone||0};cart=[];save();bar();$('fnt').value='';cdraw();
+  }).catch(function(){$('smsg').innerHTML='<span class="err">'+esc(ERR.net)+'</span>';}).then(function(){sending=0;$('send').disabled=false;$('send').textContent='✅ ផ្ញើកុម្ម៉ង់';});
+}
 function copy(t){
   if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(function(){return true;},function(){return old(t);});
   return Promise.resolve(old(t));
@@ -194,6 +233,7 @@ $('grid').addEventListener('error',function(e){var im=e.target;if(im.tagName==='
 $('dpic').onerror=function(){$('dpic').removeAttribute('src');};
 $('add').onclick=function(){if(!cur)return;var c=pick?pick.c:cur.c;if(add(c,qty)){close();toast('✅ បានដាក់ក្នុងកន្ត្រក · '+count()+' មុខ');}};
 $('cbtn').onclick=copen;$('ccls').onclick=cclose;$('more').onclick=cclose;
+$('send').onclick=send;
 $('clr').onclick=function(){cart=[];save();bar();cdraw();$('cmsg').textContent='';};
 $('clist').onclick=function(e){var b=e.target.closest('button'),r=e.target.closest('.ci');if(!b||!r)return;var x=cart[Number(r.dataset.n)];if(!x)return;var a=b.dataset.a;
   if(a==='p'&&x.q<99)x.q++;else if(a==='m'){if(x.q>1)x.q--;else a='rm';}if(a==='rm')cart.splice(Number(r.dataset.n),1);save();bar();cdraw();};
