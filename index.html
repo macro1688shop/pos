@@ -34,11 +34,24 @@
   #sx{background:#c0392b}
   #scan .bar label{background:#2d6cdf}
   #scan .bar input{display:none}
+  /* share screen for Messenger (runs here, in the top page, so the phone's Share sheet opens) */
+  #shr{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:11;display:none;flex-direction:column;font:16px system-ui,sans-serif;color:#fff}
+  #shr.on{display:flex}
+  #shr .top{padding:calc(env(safe-area-inset-top) + 10px) 14px 6px;text-align:center;font-weight:600}
+  #shr .mid{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 12px;overflow:auto}
+  #shr img{max-width:100%;max-height:100%;border-radius:10px;-webkit-touch-callout:default;user-select:auto}
+  #shr pre{white-space:pre-wrap;background:#fff;color:#111;border-radius:10px;padding:12px;margin:0;max-height:100%;overflow:auto;font:15px system-ui,sans-serif;width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text}
+  #shr .hint{text-align:center;font-size:13px;color:#ccc;padding:0 14px 6px}
+  #shr .bar{display:flex;gap:10px;padding:8px 12px calc(env(safe-area-inset-bottom) + 12px)}
+  #shr .bar button{flex:1;border:0;border-radius:12px;padding:15px 8px;font:600 17px system-ui,sans-serif;color:#fff;cursor:pointer}
+  #shs{background:#1877f2}
+  #shc{background:#2d8a4e}
+  #shx{background:#555}
 </style>
 </head>
 <body>
 <div id="load"><img src="apple-touch-icon.png" alt=""><div>កំពុងបើក Macro1688 POS...</div><a id="direct" href="#" style="display:none">បើកមិនឡើង? ចុចទីនេះ</a></div>
-<iframe id="app" title="Macro1688 POS" allow="camera; clipboard-write"></iframe>
+<iframe id="app" title="Macro1688 POS" allow="camera; clipboard-write; clipboard-read; web-share"></iframe>
 <div id="scan">
   <video id="sv" playsinline muted autoplay></video>
   <div class="aim" id="saim"></div>
@@ -46,6 +59,16 @@
   <div class="bar">
     <button id="sx" type="button">✕ បិទ</button>
     <label>📷 ថតរូប<input id="sf" type="file" accept="image/*" capture="environment"></label>
+  </div>
+</div>
+<div id="shr">
+  <div class="top" id="sht"></div>
+  <div class="mid" id="shm"></div>
+  <div class="hint" id="shh"></div>
+  <div class="bar">
+    <button id="shx" type="button">✕ បិទ</button>
+    <button id="shc" type="button">📋 Copy</button>
+    <button id="shs" type="button">📤 Share</button>
   </div>
 </div>
 <script>
@@ -128,6 +151,42 @@
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden && cur) closeScan(); });
 
+  // ---------- share screen (photo or text for Messenger) ----------
+  let sh = null;
+  function canFiles() { try { return !!(navigator.canShare && navigator.share && window.File && navigator.canShare({ files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] })); } catch (e) { return false; } }
+  function closeShare() { if (sh && sh.url) URL.revokeObjectURL(sh.url); sh = null; $('shr').classList.remove('on'); $('shm').textContent = ''; }
+  function openShare(d) {
+    closeShare();
+    const m = $('shm'), title = String(d.title || '').slice(0, 60);
+    if (d.kind === 'img') {
+      if (!(d.buf instanceof ArrayBuffer) || d.buf.byteLength > 15e6 || !/^image\/(jpeg|png)$/.test(d.type)) return;
+      const name = String(d.name || 'photo.jpg').replace(/[^\w.\-]/g, '').slice(0, 60) || 'photo.jpg';
+      const file = new File([d.buf], name, { type: d.type }), url = URL.createObjectURL(file);
+      sh = { file, url }; const img = document.createElement('img'); img.src = url; img.alt = title; m.appendChild(img);
+      $('sht').textContent = '🖼 ' + title;
+      $('shh').textContent = canFiles() ? 'ចុច 📤 Share → Messenger · ឬចុចលើរូបឲ្យយូរ → Save to Photos' : 'ចុចលើរូបឲ្យយូរ → Save ឬ Copy រួចភ្ជាប់ក្នុង Messenger';
+      $('shs').style.display = canFiles() ? '' : 'none'; $('shc').style.display = 'none';
+    } else {
+      const text = String(d.text || '').slice(0, 5000); if (!text) return;
+      sh = { text }; const pre = document.createElement('pre'); pre.textContent = text; m.appendChild(pre);
+      $('sht').textContent = '🧾 ' + title; $('shh').textContent = 'ចុច 📋 Copy រួច Paste ក្នុង Messenger · ឬ 📤 Share';
+      $('shs').style.display = navigator.share ? '' : 'none'; $('shc').style.display = '';
+    }
+    $('shr').classList.add('on');
+  }
+  $('shx').addEventListener('click', () => closeShare());
+  $('shs').addEventListener('click', async () => {
+    if (!sh) return;
+    try { await navigator.share(sh.file ? { files: [sh.file] } : { text: sh.text }); closeShare(); }
+    catch (e) { if (!e || e.name !== 'AbortError') $('shh').textContent = 'Share មិនបាន · ' + (sh && sh.file ? 'ចុចលើរូបឲ្យយូរ → Save' : 'ចុច 📋 Copy'); }
+  });
+  $('shc').addEventListener('click', async () => {
+    if (!sh || !sh.text) return; let ok = false;
+    try { await navigator.clipboard.writeText(sh.text); ok = true; } catch (e) {}
+    if (!ok) { try { const r = document.createRange(); r.selectNodeContents($('shm').firstChild); const g = getSelection(); g.removeAllRanges(); g.addRange(r); ok = document.execCommand('copy'); } catch (e) {} }
+    $('shh').textContent = ok ? '✅ Copied · បើក Messenger ហើយ Paste' : 'ចុចលើអក្សរឲ្យយូរ → Select All → Copy';
+  });
+
   // ---------- messages from the POS ----------
   window.addEventListener('message', e => {
     if (!fromPOS(e.origin)) return;
@@ -140,7 +199,9 @@
       return;
     }
     // The POS asks whether this page can scan for it.
-    if (d.pos_hello) { try { e.source.postMessage({ pos_wrap: 2, scan: 1 }, e.origin); } catch (err) {} return; }
+    if (d.pos_hello) { try { e.source.postMessage({ pos_wrap: 3, scan: 1, share: canFiles() ? 1 : 0 }, e.origin); } catch (err) {} return; }
+    // The POS sends a product photo or an order text to share to Messenger.
+    if (typeof d.pos_share === 'string' && /^[A-Za-z0-9]{1,40}$/.test(d.pos_share)) { openShare(d); return; }
     // The POS asks to scan a barcode (multi = keep the camera open for many scans).
     if (typeof d.pos_scan === 'string' && /^[A-Za-z0-9]{1,40}$/.test(d.pos_scan)) { openScan(d.pos_scan, e.source, e.origin, !!d.multi); return; }
     // The POS tells us what a scan did (shown on the camera screen).
