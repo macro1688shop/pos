@@ -199,7 +199,7 @@
       return;
     }
     // The POS asks whether this page can scan for it.
-    if (d.pos_hello) { try { e.source.postMessage({ pos_wrap: 3, scan: 1, share: canFiles() ? 1 : 0 }, e.origin); } catch (err) {} return; }
+    if (d.pos_hello) { window.__posUp = 1; const fb0 = document.getElementById('fbar'); if (fb0) fb0.remove(); try { e.source.postMessage({ pos_wrap: 3, scan: 1, share: canFiles() ? 1 : 0 }, e.origin); } catch (err) {} return; }
     // The POS sends a product photo or an order text to share to Messenger.
     if (typeof d.pos_share === 'string' && /^[A-Za-z0-9]{1,40}$/.test(d.pos_share)) { openShare(d); return; }
     // The POS asks to scan a barcode (multi = keep the camera open for many scans).
@@ -215,6 +215,9 @@
   const qs = [];
   if (k) qs.push('k=' + encodeURIComponent(k));
   if (/^x?[a-z]{2,20}$/.test(pg)) qs.push('page=' + pg);
+  // ?page=xdesk&id=D2612… opens that Order Desk order (button under a Facebook order card in Telegram)
+  const oid = new URLSearchParams(location.search).get('id') || '';
+  if (pg === 'xdesk' && /^D\d{8,20}$/.test(oid)) qs.push('id=' + oid);
   const url = APP_URL + (qs.length ? '?' + qs.join('&') : '');
   // Inside Telegram: use the full screen height.
   if (/tgWebApp/.test(location.hash + location.search)) {
@@ -225,6 +228,17 @@
   }
   d.href = url;
   f.addEventListener('load', () => { l.style.opacity = 0; setTimeout(() => l.remove(), 300); });
+  // Google sometimes shows "unable to open the file" inside the frame (often when a browser is signed in to
+  // several Google accounts). The POS says hello when it really loaded; if it never does, offer a new tab.
+  setTimeout(() => {
+    if (window.__posUp) return;
+    const b = document.createElement('div'); b.id = 'fbar';
+    b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:12;background:#222;color:#fff;font:15px system-ui,sans-serif;padding:12px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap';
+    const t1 = document.createElement('span'); t1.textContent = 'POS មិនឡើង? ';
+    const a1 = document.createElement('a'); a1.href = url; a1.target = '_blank'; a1.rel = 'noopener'; a1.textContent = 'បើកក្នុងផ្ទាំងថ្មី'; a1.style.color = '#e9a825';
+    const x1 = document.createElement('button'); x1.textContent = '✕'; x1.style.cssText = 'margin-left:auto;background:none;border:0;color:#aaa;font-size:18px'; x1.onclick = () => b.remove();
+    b.append(t1, a1, x1); document.body.appendChild(b);
+  }, 15000);
   setTimeout(() => { d.style.display = 'block'; }, 12000);
   f.src = url;
 </script>
