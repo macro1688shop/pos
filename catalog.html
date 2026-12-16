@@ -60,7 +60,13 @@ body.hc main{padding-bottom:96px}
 .ci .q{display:flex;align-items:center;gap:6px}.ci .q button{width:36px;height:36px;border-radius:9px;border:1px solid var(--mut);background:none;color:var(--ink);font-size:18px}.ci .q b{min-width:22px;text-align:center}
 .ci .rm{border:0;background:none;color:#c62828;font:inherit;font-size:14px;padding:4px 0;min-height:32px;text-decoration:underline}
 .ci img:not([src]){visibility:hidden}
-.sum{display:flex;justify-content:space-between;font-size:18px;font-weight:700;padding:12px 16px 2px}.sum b{color:var(--or);font-size:22px}
+.sum{padding:12px 16px 2px}.sum div{display:flex;justify-content:space-between;font-size:15px;padding:2px 0}.sum .tt{font-size:18px;font-weight:700}.sum b{color:var(--or);font-size:22px}
+.seg{display:grid;gap:6px;font-size:14px;font-weight:600}.seg div{display:flex;gap:8px;flex-wrap:wrap}.seg label{flex:1;min-width:130px;display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--mut);border-radius:10px;font-weight:400;cursor:pointer}
+.seg label:has(input:checked){border-color:var(--or);outline:2px solid var(--or)}.seg small{color:var(--mut)}.seg.bad label{border-color:#c62828}
+.dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.pk{position:relative;font-size:12px;text-align:center}.pk img,.pk span.ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block;background:var(--card)}
+.pk i{position:absolute;right:4px;top:4px;background:var(--or);color:#000;font-style:normal;font-weight:800;font-size:18px;border-radius:9px;padding:1px 9px;box-shadow:0 1px 4px #0005}
+.dsum{text-align:left;border-top:1px solid light-dark(#0002,#fff2);padding-top:8px}.dsum div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}.dsum .tt{font-weight:700;font-size:18px}
+.order.tg{background:#229ed9;color:#fff;margin-top:12px}.info{background:light-dark(#fff6e0,#3a2f10);border-radius:10px;padding:8px 10px;margin:8px 0;text-align:left;white-space:pre-wrap}
 .cf{padding:6px 16px 16px}.cf .ship{color:var(--mut);font-size:13px;margin:0 0 10px}
 .frm{display:grid;gap:10px;margin:4px 0 12px}.frm label{display:grid;gap:4px;font-size:14px;font-weight:600}
 .frm input,.frm textarea{font:inherit;font-size:16px;font-weight:400;padding:9px 12px;border-radius:10px;border:1px solid var(--mut);background:var(--card);color:var(--ink);width:100%}
@@ -87,10 +93,12 @@ body.hc main{padding-bottom:96px}
 <div class="toast" id="toast" hidden></div>
 <dialog id="cdlg"><div class="ch"><h2>🛒 កន្ត្រករបស់ខ្ញុំ</h2><button class="x" id="ccls" aria-label="បិទ">✕</button></div>
 <div class="cl" id="clist"></div>
-<div class="sum" id="csum"><span>សរុប</span><b id="ctot">$0</b></div>
-<div class="cf" id="cf"><p class="ship">តម្លៃនេះមិនទាន់គិតថ្លៃដឹកទេ · ហាងនឹងទូរស័ព្ទបញ្ជាក់ថ្លៃដឹក</p>
+<div class="sum" id="csum"><div><span>ទំនិញ</span><span id="csub">$0</span></div><div><span>ថ្លៃដឹក</span><span id="cship">រើសខាងក្រោម</span></div><div class="tt"><span>សរុប</span><b id="ctot">$0</b></div></div>
+<div class="cf" id="cf"><p class="ship" id="shipn">តម្លៃនេះមិនទាន់គិតថ្លៃដឹកទេ · ហាងនឹងទូរស័ព្ទបញ្ជាក់ថ្លៃដឹក</p>
 <div class="frm"><label>លេខទូរស័ព្ទ *<input id="fph" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="012 345 678"></label>
 <label>ទីតាំងដឹក *<textarea id="fad" rows="2" maxlength="200" placeholder="ផ្ទះលេខ ផ្លូវ ភូមិ សង្កាត់ ខណ្ឌ ឬខេត្ត"></textarea></label>
+<div class="seg" id="fz">ដឹកទៅ *<div><label><input type="radio" name="z" value="pp"> ភ្នំពេញ <small id="zpp"></small></label><label><input type="radio" name="z" value="pv"> ខេត្ត <small id="zpv"></small></label></div></div>
+<div class="seg" id="fy">បង់ប្រាក់<div><label><input type="radio" name="y" value="cod" checked> COD · បង់ពេលទទួល</label><label><input type="radio" name="y" value="pre"> បង់មុន ABA</label></div></div>
 <label>ឈ្មោះ<input id="fnm" autocomplete="name" maxlength="60"></label>
 <label>ចំណាំ<input id="fnt" maxlength="150" placeholder="ឧ. ម៉ោងទទួល"></label>
 <input id="fhp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true"></div>
@@ -177,41 +185,65 @@ function load(){var a=[],gone=0;try{a=JSON.parse(localStorage.getItem(CK)||'[]')
   cart=[];a.forEach(function(e){var l=e&&line(String(e.c||''),e.q);if(!l){gone++;return;}var o=cart.filter(function(x){return x.c===l.c;})[0];if(o)o.q=Math.min(99,o.q+l.q);else cart.push(l);});save();bar();return gone;}
 function total(){return cart.reduce(function(a,e){return a+e.pr*e.q;},0);}
 function count(){return cart.reduce(function(a,e){return a+e.q;},0);}
+function zone(){var r=document.querySelector('input[name=z]:checked');return r?r.value:'';}
+function pay(){var r=document.querySelector('input[name=y]:checked');return r?r.value:'cod';}
+function fee(){var s=D.ship||{},z=zone();if(!z)return undefined;var f=s[z];if(s.free&&total()>=s.free)return 0;return f===null||f===undefined?null:f;}
+function feeT(f){return f===undefined?'រើសខាងក្រោម':f===null?'ហាងនឹងបញ្ជាក់':f?money(f):'ហ្វ្រីដឹក';}
+function grand(){var f=fee();return total()+(f>0?f:0);}
 function text(short){
-  var t='សួស្តី '+D.shop+' ខ្ញុំចង់កុម្ម៉ង់:\n'+cart.map(function(e,i){return (i+1)+'. '+e.c+(short?'':' '+e.n)+' x'+e.q+' = '+money(e.pr*e.q);}).join('\n');
+  var t='សួស្តី '+D.shop+' ខ្ញុំចង់កុម្ម៉ង់:\n'+cart.map(function(e,i){return (i+1)+'. '+e.c+(short?'':' '+e.n)+' x'+e.q+' = '+money(e.pr*e.q);}).join('\n'),f=fee();
+  if(typeof f==='number')return t+'\nដឹកទៅ: '+(zone()==='pp'?'ភ្នំពេញ':'ខេត្ត')+'\nថ្លៃដឹក: '+feeT(f)+'\nសរុប: '+money(grand());
   return t+'\nសរុប: '+money(total())+(short?'':' (មិនទាន់គិតថ្លៃដឹក)');
 }
+function shipNote(){var s=D.ship||{},a=[];if(s.pp!==null&&s.pp!==undefined)a.push('ភ្នំពេញ '+feeT(s.pp));if(s.pv!==null&&s.pv!==undefined)a.push('ខេត្ត '+feeT(s.pv));if(s.free)a.push('ទិញចាប់ពី '+money(s.free)+' ហ្វ្រីដឹក');
+  $('zpp').textContent=s.pp!==null&&s.pp!==undefined?feeT(s.pp):'';$('zpv').textContent=s.pv!==null&&s.pv!==undefined?feeT(s.pv):'';
+  $('shipn').textContent=(a.length?'ថ្លៃដឹក: '+a.join(' · '):'ហាងនឹងទូរស័ព្ទបញ្ជាក់ថ្លៃដឹក')+(s.terms?' · '+s.terms:'');}
+function sums(){$('csub').textContent=money(total());$('cship').textContent=feeT(fee());$('ctot').textContent=money(grand());}
 function mlink(){return D.fb||'';}
 function bar(){var n=count();$('cbar').hidden=!n;document.body.classList.toggle('hc',!!n);$('cn').textContent=n;$('ct').textContent=money(total());}
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){$('toast').hidden=true;},2600);}
 function add(c,q){var e=cart.filter(function(x){return x.c===c;})[0];if(e)e.q=Math.min(99,e.q+q);else{var l=line(c,q);if(!l)return false;cart.push(l);}save();bar();return true;}
 function cdraw(){
   $('clist').innerHTML=cart.length?cart.map(function(e,i){var s=imgs[e.im]||'';if(e.im&&!s)need(e.im,e.tb);return '<div class="ci" data-n="'+i+'">'+(e.im&&!none[e.im]?'<img data-i="'+esc(e.im)+'"'+(s?' src="'+esc(s)+'"':'')+' alt="">':'')+'<div class="t"><b>'+esc(e.n)+'</b><span>'+esc(e.c)+' · '+money(e.pr)+'</span><br><button class="rm" data-a="rm">ដកចេញ</button></div><div class="q"><button data-a="m" aria-label="ដក">−</button><b>'+e.q+'</b><button data-a="p" aria-label="បន្ថែម">+</button></div></div>';}).join(''):'<p class="empty">កន្ត្រកទទេ</p>';
-  if(!cart.length&&done)$('clist').innerHTML='<div class="done"><b>✅ បានទទួលកុម្ម៉ង់</b><p>លេខកុម្ម៉ង់ '+esc(done.id)+' · '+esc(done.t)+'</p><p>ហាងនឹងទូរស័ព្ទបញ្ជាក់ថ្លៃដឹក និងពេលដឹកឆាប់ៗ។ អរគុណ!</p>'+(done.gone?'<p class="err">'+done.gone+' មុខអស់ស្តុក មិនបានដាក់ចូលទេ</p>':'')+'</div>';
+  if(!cart.length&&done)$('clist').innerHTML=doneHtml(done);
   $('cf').hidden=!cart.length;$('csum').hidden=!cart.length;
-  $('ctot').textContent=money(total());var has=cart.length>0, u=has?mlink():'';
+  sums();var has=cart.length>0, u=has?mlink():'';
   $('msn').hidden=!u;if(u)$('msn').href=u;$('ord').disabled=!has;$('clr').hidden=!has;
 }
+function doneHtml(d){
+  var row=function(a,b,c){return '<div'+(c?' class="tt"':'')+'><span>'+esc(a)+'</span><span>'+esc(b)+'</span></div>';};
+  return '<div class="done"><b>✅ បានទទួលកុម្ម៉ង់</b><p>លេខកុម្ម៉ង់ <strong>'+esc(d.id)+'</strong></p>'
+  +'<div class="dl">'+d.lines.map(function(e){var s=imgs[e.im]||'';return '<div class="pk">'+(s?'<img src="'+esc(s)+'" alt="">':'<span class="ph"></span>')+'<i>×'+e.q+'</i>'+esc(e.c)+'</div>';}).join('')+'</div>'
+  +'<div class="dsum">'+row('ទំនិញ',money(d.sub))+row('ថ្លៃដឹក',d.tbd?'ហាងនឹងបញ្ជាក់':(d.ship?money(d.ship):'ហ្វ្រីដឹក'))+row('សរុប',money(d.total)+(d.tbd?' + ថ្លៃដឹក':''),1)
+  +row('លេខ',d.ph)+row('ទីតាំង',d.a)+row('ដឹកទៅ',(d.z==='pp'?'ភ្នំពេញ':d.z==='pv'?'ខេត្ត':'-')+' · '+(d.y==='pre'?'បង់មុន ABA':'COD'))+'</div>'
+  +(d.y==='pre'?'<p class="info">💳 បង់មុន ABA'+(d.info?': '+esc(d.info):' · ហាងនឹងផ្ញើព័ត៌មានបង់ប្រាក់')+'</p>':'')
+  +(D.ship&&D.ship.terms?'<p class="info">📌 '+esc(D.ship.terms)+'</p>':'')
+  +'<p>⏳ ហាងនឹងទូរស័ព្ទបញ្ជាក់ឆាប់ៗ។ អរគុណ!</p>'+(d.gone?'<p class="err">'+d.gone+' មុខអស់ស្តុក មិនបានដាក់ចូលទេ</p>':'')
+  +(d.tg?'<a class="order tg" id="tgo" href="'+esc(d.tg)+'" target="_blank" rel="noopener">📲 ទទួលការបញ្ជាក់តាម Telegram</a><p class="msg">ចុច រួចចុច Start ក្នុង Telegram · អ្នកនឹងទទួលសារសរុប រូបទំនិញ និងដំណឹងពេលហាងបញ្ជាក់ និងពេលផ្ញើចេញ</p>':'')+'</div>';}
 function copen(){if(cart.length)done=null;fillMe();cdraw();$('smsg').textContent='';$('cmsg').textContent=D.fb?'ចុច «ផ្ញើកុម្ម៉ង់ក្នុង Messenger» សារនឹងចម្លងទុកស្រាប់។ ពេល Messenger បើក សូមចុចសង្កត់ប្រអប់សារ → Paste → ផ្ញើ':'ចុចចម្លងសារ ហើយផ្ញើមក '+D.shop+' ក្នុង Messenger ឬ Telegram';if(!$('cdlg').open){if($('cdlg').showModal)$('cdlg').showModal();else $('cdlg').setAttribute('open','');}}
 function cclose(){if($('cdlg').close)$('cdlg').close();else $('cdlg').removeAttribute('open');}
 var MK='m1688_me', nonce='', sending=0, done=null;
 function me(){try{return JSON.parse(localStorage.getItem(MK)||'{}')||{};}catch(e){return {};}}
-function fillMe(){var m=me();if(!$('fph').value)$('fph').value=m.p||'';if(!$('fad').value)$('fad').value=m.a||'';if(!$('fnm').value)$('fnm').value=m.n||'';}
+function fillMe(){var m=me();if(!$('fph').value)$('fph').value=m.p||'';if(!$('fad').value)$('fad').value=m.a||'';if(!$('fnm').value)$('fnm').value=m.n||'';
+  if(!zone()&&(m.z==='pp'||m.z==='pv'))document.querySelector('input[name=z][value='+m.z+']').checked=true;if(m.y==='pre')document.querySelector('input[name=y][value=pre]').checked=true;shipNote();}
 function ph(v){var d=String(v||'').replace(/[០-៩]/g,function(x){return String(x.charCodeAt(0)-0x17E0);}).replace(/\D/g,'');if(d.indexOf('855')===0)d='0'+d.slice(3);return /^0\d{8,9}$/.test(d)?d:'';}
-var ERR={phone:'លេខទូរស័ព្ទមិនត្រឹមត្រូវ (ឧ. 012 345 678)',addr:'សូមសរសេរទីតាំងដឹក',empty:'កន្ត្រកទទេ',gone:'ទំនិញក្នុងកន្ត្រកអស់ស្តុកហើយ · សូមបើកទំព័រម្តងទៀត',busy:'ផ្ញើច្រើនដងពេក · សូមរង់ចាំបន្តិច ឬផ្ញើតាម Messenger',net:'ផ្ញើមិនចេញ · សូមពិនិត្យអ៊ីនធឺណិត ហើយចុចម្តងទៀត ឬផ្ញើតាម Messenger'};
+var ERR={phone:'លេខទូរស័ព្ទមិនត្រឹមត្រូវ (ឧ. 012 345 678)',addr:'សូមសរសេរទីតាំងដឹក',zone:'សូមរើស ភ្នំពេញ ឬ ខេត្ត',empty:'កន្ត្រកទទេ',gone:'ទំនិញក្នុងកន្ត្រកអស់ស្តុកហើយ · សូមបើកទំព័រម្តងទៀត',busy:'ផ្ញើច្រើនដងពេក · សូមរង់ចាំបន្តិច ឬផ្ញើតាម Messenger',net:'ផ្ញើមិនចេញ · សូមពិនិត្យអ៊ីនធឺណិត ហើយចុចម្តងទៀត ឬផ្ញើតាម Messenger'};
 function post(b){return fetch(API,{method:'POST',body:JSON.stringify(b)}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
 function send(){
   if(sending||!cart.length)return;var p=ph($('fph').value),a=$('fad').value.trim(),bad='';
-  $('fph').classList.toggle('bad',!p);$('fad').classList.toggle('bad',a.length<4);
-  if(!p)bad=ERR.phone;else if(a.length<4)bad=ERR.addr;
-  if(bad){$('smsg').innerHTML='<span class="err">'+esc(bad)+'</span>';(p?$('fad'):$('fph')).focus();return;}
-  try{localStorage.setItem(MK,JSON.stringify({p:p,a:a,n:$('fnm').value.trim()}));}catch(e){}
+  var z=zone(),y=pay();
+  $('fph').classList.toggle('bad',!p);$('fad').classList.toggle('bad',a.length<4);$('fz').classList.toggle('bad',!z);
+  if(!p)bad=ERR.phone;else if(a.length<4)bad=ERR.addr;else if(!z)bad=ERR.zone;
+  if(bad){$('smsg').innerHTML='<span class="err">'+esc(bad)+'</span>';(!p?$('fph'):a.length<4?$('fad'):document.querySelector('input[name=z]')).focus();return;}
+  try{localStorage.setItem(MK,JSON.stringify({p:p,a:a,n:$('fnm').value.trim(),z:z,y:y}));}catch(e){}
   if(!nonce)nonce=Date.now().toString(36)+Math.random().toString(36).slice(2,10);
   sending=1;$('send').disabled=true;$('send').textContent='⏳ កំពុងផ្ញើ...';$('smsg').textContent='';
-  var tot=money(total());
-  post({kind:'cat_order',n:nonce,hp:$('fhp').value,phone:p,addr:a,name:$('fnm').value.trim(),note:$('fnt').value.trim(),items:cart.map(function(e){return {c:e.c,q:e.q};})}).then(function(r){
+  var snap=cart.map(function(e){return {c:e.c,q:e.q,im:e.im};}),f=fee();
+  post({kind:'cat_order',n:nonce,hp:$('fhp').value,phone:p,addr:a,name:$('fnm').value.trim(),note:$('fnt').value.trim(),zone:z,pay:y,items:cart.map(function(e){return {c:e.c,q:e.q};})}).then(function(r){
     if(!r||!r.ok){$('smsg').innerHTML='<span class="err">'+esc(ERR[r&&r.err]||ERR.net)+'</span>';if(r&&r.err==='gone'){cart=[];save();bar();}return;}
-    done={id:r.id,t:r.total?money(r.total):tot,gone:r.gone||0};cart=[];save();bar();$('fnt').value='';cdraw();
+    var tg=/^https:\/\/t\.me\/\w{3,40}\?start=[\w-]{3,64}$/.test(String(r.tg||''))?r.tg:'';
+    done={id:r.id,sub:Number(r.sub)||total(),ship:Number(r.ship)||0,tbd:r.sub===undefined?f!==0&&!(f>0):!!r.tbd,total:Number(r.total)||grand(),gone:r.gone||0,ph:p,a:a,z:z,y:y,info:String(r.info||''),tg:tg,lines:snap};
+    cart=[];save();bar();$('fnt').value='';cdraw();try{$('cdlg').scrollTop=0;}catch(e){}
   }).catch(function(){$('smsg').innerHTML='<span class="err">'+esc(ERR.net)+'</span>';}).then(function(){sending=0;$('send').disabled=false;$('send').textContent='✅ ផ្ញើកុម្ម៉ង់';});
 }
 function copy(t){
@@ -234,6 +266,7 @@ $('dpic').onerror=function(){$('dpic').removeAttribute('src');};
 $('add').onclick=function(){if(!cur)return;var c=pick?pick.c:cur.c;if(add(c,qty)){close();toast('✅ បានដាក់ក្នុងកន្ត្រក · '+count()+' មុខ');}};
 $('cbtn').onclick=copen;$('ccls').onclick=cclose;$('more').onclick=cclose;
 $('send').onclick=send;
+$('cf').addEventListener('change',function(e){if(e.target.name==='z'){$('fz').classList.remove('bad');sums();}});
 $('clr').onclick=function(){cart=[];save();bar();cdraw();$('cmsg').textContent='';};
 $('clist').onclick=function(e){var b=e.target.closest('button'),r=e.target.closest('.ci');if(!b||!r)return;var x=cart[Number(r.dataset.n)];if(!x)return;var a=b.dataset.a;
   if(a==='p'&&x.q<99)x.q++;else if(a==='m'){if(x.q>1)x.q--;else a='rm';}if(a==='rm')cart.splice(Number(r.dataset.n),1);save();bar();cdraw();};
