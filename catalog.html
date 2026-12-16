@@ -45,7 +45,23 @@ dialog::backdrop{background:#000a}
 .order{width:100%;font:inherit;font-weight:700;font-size:17px;border:0;border-radius:12px;padding:12px;background:var(--or);color:#141414;min-height:48px}
 .order.m{background:#0866ff;color:#fff;margin-top:8px}
 .msg{font-size:13px;color:var(--mut);margin-top:8px;text-align:center;word-break:break-word}
-button:focus-visible,input:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+a.order{display:block;text-align:center;text-decoration:none;box-sizing:border-box}
+body.hc main{padding-bottom:96px}
+.cbar{position:fixed;left:0;right:0;bottom:0;z-index:3;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--blk);box-shadow:0 -2px 10px #0004}
+.cbar button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:520px;margin:auto;font:inherit;font-weight:700;font-size:16px;border:0;border-radius:12px;padding:10px 16px;min-height:48px;background:var(--or);color:#141414}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:4;background:#1b5e20;color:#fff;border-radius:10px;padding:8px 16px;font-size:15px;box-shadow:0 2px 10px #0005;max-width:calc(100% - 32px);text-align:center}
+.ch{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 4px}.ch h2{margin:0;font-size:20px}
+.ch .x{position:static;background:var(--card);color:var(--ink)}
+.cl{padding:0 16px}
+.ci{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid light-dark(#0001,#fff1)}
+.ci img{width:52px;height:52px;object-fit:cover;border-radius:8px;flex:none;background:var(--card)}
+.ci .t{flex:1}.ci .t b{display:block;font-size:14px;line-height:1.35}.ci .t span{color:var(--mut);font-size:12px}
+.ci .q{display:flex;align-items:center;gap:6px}.ci .q button{width:36px;height:36px;border-radius:9px;border:1px solid var(--mut);background:none;color:var(--ink);font-size:18px}.ci .q b{min-width:22px;text-align:center}
+.ci .rm{border:0;background:none;color:#c62828;font-size:13px;padding:4px;min-height:32px}
+.sum{display:flex;justify-content:space-between;font-size:18px;font-weight:700;padding:12px 16px 2px}.sum b{color:var(--or);font-size:22px}
+.cf{padding:6px 16px 16px}.cf .ship{color:var(--mut);font-size:13px;margin:0 0 10px}
+.lnk{display:block;margin:10px auto 0;border:0;background:none;color:var(--mut);font:inherit;font-size:14px;text-decoration:underline;min-height:40px}
 </style></head><body>
 <header><div class="brand"><span class="logo" id="logo">M</span><span id="shop">Macro1688</span></div>
 <h1 id="ttl">ទំនិញមានស្តុក</h1><p class="sub" id="cnt">កំពុងផ្ទុក...</p></header>
@@ -56,8 +72,18 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--or);outline-off
 <div class="db"><h2 id="dnm"></h2><div class="cd" id="dcd"></div><div class="big" id="dpr"></div>
 <div class="cols" id="dcols"></div>
 <div class="qty"><span>ចំនួន</span><button id="qm" aria-label="ដក">−</button><b id="qn">1</b><button id="qp" aria-label="បន្ថែម">+</button></div>
-<button class="order" id="ord">📋 ចម្លងសារកុម្ម៉ង់</button><button class="order m" id="msn" hidden>💬 ផ្ញើក្នុង Messenger</button>
-<div class="msg" id="omsg">ចម្លងសារ ហើយផ្ញើមក Macro1688 ក្នុង Messenger ឬ Telegram</div></div></dialog>
+<button class="order" id="add">🛒 ដាក់ចូលកន្ត្រក</button>
+<div class="msg" id="omsg">ដាក់ទំនិញច្រើនមុខចូលកន្ត្រកបាន រួចផ្ញើសារកុម្ម៉ង់តែម្តង</div></div></dialog>
+<div class="cbar" id="cbar" hidden><button id="cbtn"><span>🛒 កន្ត្រក · <b id="cn">0</b> មុខ</span><span><b id="ct">$0</b> ›</span></button></div>
+<div class="toast" id="toast" hidden></div>
+<dialog id="cdlg"><div class="ch"><h2>🛒 កន្ត្រករបស់ខ្ញុំ</h2><button class="x" id="ccls" aria-label="បិទ">✕</button></div>
+<div class="cl" id="clist"></div>
+<div class="sum"><span>សរុប</span><b id="ctot">$0</b></div>
+<div class="cf"><p class="ship">តម្លៃនេះមិនទាន់គិតថ្លៃដឹកទេ</p>
+<a class="order m" id="msn" href="#" target="_blank" rel="noopener" hidden>💬 ផ្ញើកុម្ម៉ង់ក្នុង Messenger</a>
+<button class="order" id="ord" style="margin-top:8px">📋 ចម្លងសារកុម្ម៉ង់</button>
+<div class="msg" id="cmsg"></div>
+<button class="lnk" id="more">+ រើសទំនិញបន្ថែម</button><button class="lnk" id="clr">🗑 សម្អាតកន្ត្រក</button></div></dialog>
 <script>
 (function(){
 var API="https://script.google.com/macros/s/AKfycbx6zXlyNYLHEv8fBbyKTuwUCs_aZV_qys8YeUlt_hHnNaNDCpHbRom32ReRbPWOt0dS/exec";
@@ -112,7 +138,7 @@ function open(c){
   $('dnm').textContent=cur.n;
   $('dcols').innerHTML=cur.cols.length>1?cur.cols.map(function(x){return '<button data-x="'+esc(x.c)+'" '+(x.ok?'':'disabled')+'>'+(x.i?'<img data-i="'+esc(x.c)+'" alt="">':'')+'<span>'+esc(x.x)+(x.l&&x.l!==x.x?' · '+esc(x.l):'')+(x.ok?'':' · អស់')+'</span></button>';}).join(''):'';
   cur.cols.forEach(function(x){if(x.i)need(x.c);});need(cur.t,cur.tb);
-  $('omsg').textContent='ចម្លងសារ ហើយផ្ញើមក '+D.shop+' ក្នុង Messenger ឬ Telegram';$('msn').hidden=!D.fb;
+  $('omsg').textContent='ដាក់ទំនិញច្រើនមុខចូលកន្ត្រកបាន រួចផ្ញើសារកុម្ម៉ង់តែម្តង';
   show();if(!$('dlg').open){if($('dlg').showModal)$('dlg').showModal();else $('dlg').setAttribute('open','');}setUrl();
 }
 function show(){
@@ -125,7 +151,30 @@ function show(){
   [].forEach.call(document.querySelectorAll('#dcols button'),function(el){el.classList.toggle('on',!!pick&&el.dataset.x===pick.c);var im=el.querySelector('img[data-i]');if(im&&imgs[im.getAttribute('data-i')]&&!im.getAttribute('src'))im.src=imgs[im.getAttribute('data-i')];});
   $('qn').textContent=qty;
 }
-function text(){var code=pick?pick.c:cur.c;return 'សួស្តី '+D.shop+' ខ្ញុំចង់បាន '+code+' ('+cur.n+(pick&&pick.l&&pick.l!==pick.x?' · '+pick.l:'')+') '+qty+' ចំនួន';}
+var CK='m1688_cart', cart=[];
+function save(){try{localStorage.setItem(CK,JSON.stringify(cart.map(function(e){return {c:e.c,q:e.q};})));}catch(e){}}
+function find(c){for(var i=0;i<D.items.length;i++){var p=D.items[i];if(p.c===c)return {p:p,k:null};for(var j=0;j<p.cols.length;j++)if(p.cols[j].c===c)return {p:p,k:p.cols[j]};}return null;}
+function line(c,q){var f=find(c);if(!f||(f.k&&!f.k.ok))return null;var k=f.k;
+  return {c:c,q:Math.max(1,Math.min(99,Math.round(Number(q))||1)),n:f.p.n+(k&&k.l&&k.l!==k.x?' · '+k.l:''),pr:k&&k.p?k.p:f.p.p,im:k&&k.i?k.c:f.p.t,tb:k&&k.i?0:(f.p.tb?1:0)};}
+function load(){var a=[],gone=0;try{a=JSON.parse(localStorage.getItem(CK)||'[]')||[];}catch(e){a=[];}
+  cart=[];a.forEach(function(e){var l=e&&line(String(e.c||''),e.q);if(!l){gone++;return;}var o=cart.filter(function(x){return x.c===l.c;})[0];if(o)o.q=Math.min(99,o.q+l.q);else cart.push(l);});save();bar();return gone;}
+function total(){return cart.reduce(function(a,e){return a+e.pr*e.q;},0);}
+function count(){return cart.reduce(function(a,e){return a+e.q;},0);}
+function text(short){
+  var t='សួស្តី '+D.shop+' ខ្ញុំចង់កុម្ម៉ង់:\n'+cart.map(function(e,i){return (i+1)+'. '+e.c+(short?'':' '+e.n)+' x'+e.q+' = '+money(e.pr*e.q);}).join('\n');
+  return t+'\nសរុប: '+money(total())+(short?'':' (មិនទាន់គិតថ្លៃដឹក)');
+}
+function mlink(){if(!D.fb)return '';var u=D.fb+'?text=';var a=encodeURIComponent(text());if(a.length<=1800)return u+a;a=encodeURIComponent(text(1));return a.length<=1800?u+a:D.fb;}
+function bar(){var n=count();$('cbar').hidden=!n;document.body.classList.toggle('hc',!!n);$('cn').textContent=n;$('ct').textContent=money(total());}
+function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){$('toast').hidden=true;},2600);}
+function add(c,q){var e=cart.filter(function(x){return x.c===c;})[0];if(e)e.q=Math.min(99,e.q+q);else{var l=line(c,q);if(!l)return false;cart.push(l);}save();bar();return true;}
+function cdraw(){
+  $('clist').innerHTML=cart.length?cart.map(function(e,i){var s=imgs[e.im]||'';if(e.im&&!s)need(e.im,e.tb);return '<div class="ci" data-n="'+i+'">'+(e.im&&!none[e.im]?'<img data-i="'+esc(e.im)+'"'+(s?' src="'+esc(s)+'"':'')+' alt="">':'')+'<div class="t"><b>'+esc(e.n)+'</b><span>'+esc(e.c)+' · '+money(e.pr)+'</span><br><button class="rm" data-a="rm">ដកចេញ</button></div><div class="q"><button data-a="m" aria-label="ដក">−</button><b>'+e.q+'</b><button data-a="p" aria-label="បន្ថែម">+</button></div></div>';}).join(''):'<p class="empty">កន្ត្រកទទេ</p>';
+  $('ctot').textContent=money(total());var has=cart.length>0, u=has?mlink():'';
+  $('msn').hidden=!u;if(u)$('msn').href=u;$('ord').disabled=!has;$('clr').hidden=!has;
+}
+function copen(){cdraw();$('cmsg').textContent=D.fb?'ចុច «ផ្ញើកុម្ម៉ង់ក្នុង Messenger» ខ្ញុំនឹងចម្លងសារជូន។ បើ Messenger មិនដាក់សារស្រាប់ សូមចុចសង្កត់ប្រអប់សារ → Paste → ផ្ញើ':'ចុចចម្លងសារ ហើយផ្ញើមក '+D.shop+' ក្នុង Messenger ឬ Telegram';if(!$('cdlg').open){if($('cdlg').showModal)$('cdlg').showModal();else $('cdlg').setAttribute('open','');}}
+function cclose(){if($('cdlg').close)$('cdlg').close();else $('cdlg').removeAttribute('open');}
 function copy(t){
   if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(function(){return true;},function(){return old(t);});
   return Promise.resolve(old(t));
@@ -143,14 +192,19 @@ $('cls').onclick=close;
 $('grid').addEventListener('load',function(e){if(e.target.tagName==='IMG')e.target.classList.add('ok');},true);
 $('grid').addEventListener('error',function(e){var im=e.target;if(im.tagName==='IMG'&&im.getAttribute('src')){var c=im.getAttribute('data-i');delete imgs[c];none[c]=1;gone(im);}},true);
 $('dpic').onerror=function(){$('dpic').removeAttribute('src');};
-$('ord').onclick=function(){var t=text();copy(t).then(function(ok){$('omsg').textContent=(ok?'✅ ចម្លងហើយ: ':'សូមចម្លងសារនេះ: ')+t;});};
-$('msn').onclick=function(){var t=text();copy(t).then(function(){$('omsg').textContent='✅ ចម្លងហើយ · បិទភ្ជាប់ (Paste) ក្នុង Messenger';location.href=D.fb;});};
+$('add').onclick=function(){if(!cur)return;var c=pick?pick.c:cur.c;if(add(c,qty)){close();toast('✅ បានដាក់ក្នុងកន្ត្រក · '+count()+' មុខ');}};
+$('cbtn').onclick=copen;$('ccls').onclick=cclose;$('more').onclick=cclose;
+$('clr').onclick=function(){cart=[];save();bar();cdraw();$('cmsg').textContent='';};
+$('clist').onclick=function(e){var b=e.target.closest('button'),r=e.target.closest('.ci');if(!b||!r)return;var x=cart[Number(r.dataset.n)];if(!x)return;var a=b.dataset.a;
+  if(a==='p'&&x.q<99)x.q++;else if(a==='m'){if(x.q>1)x.q--;else a='rm';}if(a==='rm')cart.splice(Number(r.dataset.n),1);save();bar();cdraw();};
+$('ord').onclick=function(){if(!cart.length)return;var t=text();copy(t).then(function(ok){$('cmsg').textContent=(ok?'✅ ចម្លងហើយ · ផ្ញើសារនេះមក '+D.shop+': ':'សូមចម្លងសារនេះ: ')+t;});};
+$('msn').onclick=function(){if(!cart.length)return false;$('msn').href=mlink();copy(text()).then(function(ok){$('cmsg').textContent=ok?'✅ ចម្លងសារហើយ · បើ Messenger មិនដាក់សារស្រាប់ សូមចុចសង្កត់ប្រអប់សារ → Paste → ផ្ញើ':'សូមចម្លងសារនេះ ហើយផ្ញើក្នុង Messenger: '+text();});};
 get('cat=json').then(function(d){
   D=d;document.title=d.shop+(cat?' · '+catName(cat):'');$('shop').textContent=d.shop;
   if(d.logo)$('logo').innerHTML='<img src="'+esc(d.logo)+'" alt="">';
   $('foot').textContent='តម្លៃ និងស្តុក Update ពី '+d.shop+' ដោយស្វ័យប្រវត្តិ';
   if(cat&&!d.items.some(function(p){return p.k===cat;})&&!d.cats.some(function(k){return k.c===cat;}))cat='';
-  draw();var p=U.get('p');if(p){var it=d.items.filter(function(x){return x.c===p||x.cols.some(function(k){return k.c===p;});})[0];if(it){open(it.c);var k=it.cols.filter(function(x){return x.c===p&&x.ok;})[0];if(k){pick=k;show();}}}
+  draw();var lost=load();if(lost)toast(lost+' មុខក្នុងកន្ត្រកអស់ស្តុកហើយ ត្រូវដកចេញ');var p=U.get('p');if(p){var it=d.items.filter(function(x){return x.c===p||x.cols.some(function(k){return k.c===p;});})[0];if(it){open(it.c);var k=it.cols.filter(function(x){return x.c===p&&x.ok;})[0];if(k){pick=k;show();}}}
 }).catch(function(){$('cnt').textContent='ផ្ទុកមិនបាន · សូមបើកម្តងទៀត';});
 })();
 </script></body></html>
