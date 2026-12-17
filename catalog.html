@@ -242,7 +242,7 @@ function freeSet(id,t){var l=freeLine(t,zone(),pay()),e=$(id);e.textContent=l;e.
 function feeT(f){return f===undefined?'រើសខាងក្រោម':f===null?'ហាងនឹងបញ្ជាក់':f?money(f):'ហ្វ្រីដឹក';}
 function grand(){var f=fee();return total()+(f>0?f:0);}
 function text(short){
-  var t='សួស្តី '+D.shop+' ខ្ញុំចង់កុម្ម៉ង់:\n'+cart.map(function(e,i){return (i+1)+'. '+e.c+(short?'':' '+e.n)+' x'+e.q+' = '+money(e.pr*e.q);}).join('\n'),f=fee();
+  var t='សួស្តី '+D.shop+' ខ្ញុំចង់កុម្ម៉ង់:\n'+cart.map(function(e,i){return (i+1)+'. '+e.c+(short?'':' '+String(e.n).replace(/[ \t]*\(([^()\n]{0,39}[A-Za-z0-9])\)/g,' · $1'))+' x'+e.q+' = '+money(e.pr*e.q);}).join('\n'),f=fee();
   if(typeof f==='number')return t+'\nដឹកទៅ: '+zname(zone())+'\nថ្លៃដឹក: '+feeT(f)+'\nសរុប: '+money(grand());
   return t+'\nសរុប: '+money(total())+(short?'':' (មិនទាន់គិតថ្លៃដឹក)');
 }
@@ -267,7 +267,7 @@ function doneHtml(d){
   var row=function(a,b,c){return '<div'+(c?' class="tt"':'')+'><span>'+esc(a)+'</span><span>'+esc(b)+'</span></div>';};
   return '<div class="done"><b>✅ បានទទួលកុម្ម៉ង់</b><p>លេខកុម្ម៉ង់ <strong>'+esc(d.id)+'</strong></p>'
   +'<div class="dl">'+d.lines.map(function(e){var s=imgs[e.im]||'';return '<div class="pk">'+(s?'<img src="'+esc(s)+'" alt="">':'<span class="ph"></span>')+'<i>×'+e.q+'</i>'+esc(e.c)+'</div>';}).join('')+'</div>'
-  +'<div class="dsum">'+row('ទំនិញ',money(d.sub))+row('ថ្លៃដឹក',d.tbd?'ហាងនឹងបញ្ជាក់':(d.ship?money(d.ship):'ហ្វ្រីដឹក'))+row('សរុប',money(d.total)+(d.tbd?' + ថ្លៃដឹក':''),1)+(function(){var l=freeLine(d.sub,d.z,d.y);return l?'<p class="fr'+(/^🚚/.test(l)?' up':'')+'">'+esc(l)+'</p>':'';})()
+  +'<div class="dsum">'+row('ទំនិញ',money(d.sub))+row('ថ្លៃដឹក',d.tbd?'ហាងនឹងបញ្ជាក់':(d.ship?money(d.ship):'ហ្វ្រីដឹក'))+row('សរុប',money(d.total)+(d.tbd?' + ថ្លៃដឹក':''),1)+(function(){var l=freeLine(d.sub,d.z,d.y);return /^🚚/.test(l)?'<p class="fr'+(/^🚚/.test(l)?' up':'')+'">'+esc(l)+'</p>':'';})()
   +row('លេខ',d.ph)+row('ទីតាំង',d.a)+row('ដឹកទៅ',zname(d.z)+' · '+(d.y==='pre'?'បង់មុន ABA':'COD'))+(d.win?row('ម៉ោងដឹក',d.win):'')+'</div>'
   +(d.y==='pre'?'<p class="info">💳 បង់មុន ABA'+(d.info?': '+esc(d.info):' · ហាងនឹងផ្ញើព័ត៌មានបង់ប្រាក់')+'</p>':'')
   +(D.ship&&D.ship.terms?'<p class="info">📌 '+esc(D.ship.terms)+'</p>':'')
