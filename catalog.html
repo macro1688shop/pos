@@ -108,7 +108,8 @@ body.hc main{padding-bottom:96px}
 <div class="frm"><label>លេខទូរស័ព្ទ *<input id="fph" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="012 345 678"></label>
 <label>ទីតាំងដឹក *<textarea id="fad" rows="2" maxlength="200" placeholder="ផ្ទះលេខ ផ្លូវ ភូមិ សង្កាត់ ខណ្ឌ ឬខេត្ត"></textarea></label>
 <div class="seg" id="fz">ដឹកទៅ *<div><label><input type="radio" name="z" value="pp"> ភ្នំពេញ · ដឹកធម្មតា <small id="zpp"></small></label><label><input type="radio" name="z" value="px"> ភ្នំពេញ · ដឹករហ័ស <small>គិតតាមទីតាំង</small></label><label><input type="radio" name="z" value="pv"> ផ្ញើតាមខេត្ត <small id="zpv"></small></label></div></div>
-<div class="seg" id="fy">បង់ប្រាក់<div><label><input type="radio" name="y" value="cod" checked> COD · បង់ពេលទទួល</label><label><input type="radio" name="y" value="pre"> បង់មុន ABA</label></div></div>
+<p class="fr up" id="ztime" hidden></p>
+<div class="seg" id="fy" hidden>បង់ប្រាក់<div><label><input type="radio" name="y" value="cod" checked> COD · បង់ពេលទទួល</label><label><input type="radio" name="y" value="pre"> បង់មុន ABA</label></div></div>
 <label>ឈ្មោះ<input id="fnm" autocomplete="name" maxlength="60"></label>
 <label>ចំណាំ<input id="fnt" maxlength="150" placeholder="ឧ. ម៉ោងទទួល"></label>
 <input id="fhp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true"></div>
@@ -228,7 +229,11 @@ function load(soft){var a=[],gone=0;try{a=JSON.parse(localStorage.getItem(CK)||'
 function total(){return cart.reduce(function(a,e){return a+e.pr*e.q;},0);}
 function count(){return cart.reduce(function(a,e){return a+e.q;},0);}
 function zone(){var r=document.querySelector('input[name=z]:checked');return r?r.value:'';}
-function pay(){var r=document.querySelector('input[name=y]:checked');return r?r.value:'cod';}
+function pay(){if(zone()!=='pv')return 'cod';var r=document.querySelector('input[name=y]:checked');return r?r.value:'cod';}
+function pmin(){var n=new Date();return (n.getUTCHours()*60+n.getUTCMinutes()+420)%1440;}
+function win(z){if(z!=='pp')return '';var t=pmin();return t<520?'ថ្ងៃនេះ 11 AM–2 PM':t<810?'ថ្ងៃនេះ 4 PM–6 PM':'ថ្ងៃស្អែក 11 AM–2 PM';}
+function zUi(){var z=zone(),e=$('ztime');$('fy').hidden=z!=='pv';if(z!=='pp'){e.hidden=true;return;}var w=win(z);
+  e.textContent='🕘 Order មុនម៉ោង 8:40 AM ដឹកជូន 11 AM–2 PM · Order ម៉ោង 8:40 AM–1:30 PM ដឹកជូន 4 PM–6 PM · ក្រោយ 1:30 PM ដឹកថ្ងៃស្អែក 11 AM–2 PM · កុម្ម៉ង់ឥឡូវ ដឹកជូន '+w;e.hidden=false;}
 function zname(z){return z==='pp'?'ភ្នំពេញ · ដឹកធម្មតា':z==='px'?'ភ្នំពេញ · ដឹករហ័ស':z==='pv'?'ផ្ញើតាមខេត្ត':'-';}
 function rate(z,y){var s=D.ship||{};if(z==='px')return {f:null,fr:0};return z==='pv'&&y!=='pre'?{f:s.pv,fr:s.freePv||0}:{f:s.pp,fr:s.free||0};}
 function fee(){var z=zone();if(!z)return undefined;var r=rate(z,pay());if(r.fr&&total()>=r.fr)return 0;return r.f===null||r.f===undefined?null:r.f;}
@@ -245,7 +250,7 @@ function shipNote(){var s=D.ship||{},a=[],hp=s.pp!==null&&s.pp!==undefined,hv=s.
   if(hp)a.push('ភ្នំពេញ និងខេត្តបង់មុន '+feeT(s.pp)+(s.free?' (ហ្វ្រីពី '+money(s.free)+')':''));if(hv)a.push('ខេត្ត COD '+feeT(s.pv)+(s.freePv?' (ហ្វ្រីពី '+money(s.freePv)+')':''));
   if(hp||hv)a.push('ភ្នំពេញដឹករហ័ស គិតតាមទីតាំង');if(s.free||s.freePv)a.push('ហ្វ្រីដឹក គិតតែតម្លៃទំនិញ មិនរាប់ថ្លៃដឹក');
   $('zpp').textContent=hp?feeT(s.pp):'';$('zpv').textContent=hp&&hv&&s.pp!==s.pv?'បង់មុន '+feeT(s.pp)+' · COD '+feeT(s.pv):hv?feeT(s.pv):'';
-  $('shipn').textContent=(a.length?'ថ្លៃដឹក: '+a.join(' · '):'ហាងនឹងទូរស័ព្ទបញ្ជាក់ថ្លៃដឹក')+(s.terms?' · '+s.terms:'');}
+  $('shipn').textContent=(a.length?'ថ្លៃដឹក: '+a.join(' · '):'ហាងនឹងទូរស័ព្ទបញ្ជាក់ថ្លៃដឹក')+(s.terms?' · '+s.terms:'');zUi();}
 function sums(){$('csub').textContent=money(total());$('cship').textContent=feeT(fee());$('ctot').textContent=money(grand());freeSet('cfree',total());}
 function mlink(){return MT?'':(D.fb||'');}
 function bar(){var n=count();$('cbar').hidden=!n;document.body.classList.toggle('hc',!!n);$('cn').textContent=n;$('ct').textContent=money(total());}
@@ -263,7 +268,7 @@ function doneHtml(d){
   return '<div class="done"><b>✅ បានទទួលកុម្ម៉ង់</b><p>លេខកុម្ម៉ង់ <strong>'+esc(d.id)+'</strong></p>'
   +'<div class="dl">'+d.lines.map(function(e){var s=imgs[e.im]||'';return '<div class="pk">'+(s?'<img src="'+esc(s)+'" alt="">':'<span class="ph"></span>')+'<i>×'+e.q+'</i>'+esc(e.c)+'</div>';}).join('')+'</div>'
   +'<div class="dsum">'+row('ទំនិញ',money(d.sub))+row('ថ្លៃដឹក',d.tbd?'ហាងនឹងបញ្ជាក់':(d.ship?money(d.ship):'ហ្វ្រីដឹក'))+row('សរុប',money(d.total)+(d.tbd?' + ថ្លៃដឹក':''),1)+(function(){var l=freeLine(d.sub,d.z,d.y);return l?'<p class="fr'+(/^🚚/.test(l)?' up':'')+'">'+esc(l)+'</p>':'';})()
-  +row('លេខ',d.ph)+row('ទីតាំង',d.a)+row('ដឹកទៅ',zname(d.z)+' · '+(d.y==='pre'?'បង់មុន ABA':'COD'))+'</div>'
+  +row('លេខ',d.ph)+row('ទីតាំង',d.a)+row('ដឹកទៅ',zname(d.z)+' · '+(d.y==='pre'?'បង់មុន ABA':'COD'))+(d.win?row('ម៉ោងដឹក',d.win):'')+'</div>'
   +(d.y==='pre'?'<p class="info">💳 បង់មុន ABA'+(d.info?': '+esc(d.info):' · ហាងនឹងផ្ញើព័ត៌មានបង់ប្រាក់')+'</p>':'')
   +(D.ship&&D.ship.terms?'<p class="info">📌 '+esc(D.ship.terms)+'</p>':'')
   +'<p>⏳ ហាងនឹងទូរស័ព្ទបញ្ជាក់ឆាប់ៗ។ អរគុណ!</p>'+(d.ms?'<p>💬 ការបញ្ជាក់ និងរូបទំនិញ នឹងផ្ញើទៅ Messenger របស់បង</p>':'')+(d.gone?'<p class="err">'+d.gone+' មុខអស់ស្តុក មិនបានដាក់ចូលទេ</p>':'')
@@ -290,7 +295,7 @@ function send(){
   post({kind:'cat_order',m:MT||undefined,n:nonce,hp:$('fhp').value,phone:p,addr:a,name:$('fnm').value.trim(),note:$('fnt').value.trim(),zone:z,pay:y,items:cart.map(function(e){return {c:e.c,q:e.q};})}).then(function(r){
     if(!r||!r.ok){$('smsg').innerHTML='<span class="err">'+esc(ERR[r&&r.err]||ERR.net)+'</span>';if(r&&r.err==='gone'){cart=[];save();bar();}return;}
     var tg=/^https:\/\/t\.me\/\w{3,40}\?start=[\w-]{3,64}$/.test(String(r.tg||''))?r.tg:'';
-    done={id:r.id,sub:Number(r.sub)||total(),ship:Number(r.ship)||0,tbd:r.sub===undefined?f!==0&&!(f>0):!!r.tbd,total:Number(r.total)||grand(),gone:r.gone||0,ph:p,a:a,z:z,y:y,info:String(r.info||''),tg:tg,ms:!!r.ms,lines:snap};
+    done={id:r.id,sub:Number(r.sub)||total(),ship:Number(r.ship)||0,tbd:r.sub===undefined?f!==0&&!(f>0):!!r.tbd,total:Number(r.total)||grand(),gone:r.gone||0,ph:p,a:a,z:z,y:y,info:String(r.info||''),win:String(r.win||''),tg:tg,ms:!!r.ms,lines:snap};
     cart=[];save();bar();$('fnt').value='';cdraw();try{$('cdlg').scrollTop=0;}catch(e){}
   }).catch(function(){$('smsg').innerHTML='<span class="err">'+esc(ERR.net)+'</span>';}).then(function(){sending=0;$('send').disabled=false;$('send').textContent='✅ ផ្ញើកុម្ម៉ង់';});
 }
@@ -314,7 +319,7 @@ $('dpic').onerror=function(){$('dpic').removeAttribute('src');};
 $('add').onclick=function(){if(!cur)return;var c=pick?pick.c:cur.c;if(add(c,qty)){close();toast('✅ បានដាក់ក្នុងកន្ត្រក · '+count()+' មុខ');}};
 $('cbtn').onclick=copen;$('ccls').onclick=cclose;$('more').onclick=cclose;
 $('send').onclick=send;
-$('cf').addEventListener('change',function(e){if(e.target.name==='z'){$('fz').classList.remove('bad');sums();}else if(e.target.name==='y')sums();});
+$('cf').addEventListener('change',function(e){if(e.target.name==='z'){$('fz').classList.remove('bad');zUi();sums();}else if(e.target.name==='y')sums();});
 $('clr').onclick=function(){cart=[];save();bar();cdraw();$('cmsg').textContent='';};
 $('clist').onclick=function(e){var b=e.target.closest('button'),r=e.target.closest('.ci');if(!b||!r)return;var x=cart[Number(r.dataset.n)];if(!x)return;var a=b.dataset.a;
   if(a==='p'&&x.q<99)x.q++;else if(a==='m'){if(x.q>1)x.q--;else a='rm';}if(a==='rm')cart.splice(Number(r.dataset.n),1);save();bar();cdraw();};
