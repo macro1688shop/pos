@@ -44,6 +44,7 @@ dialog::backdrop{background:#000a}
 .qty{display:flex;align-items:center;gap:10px;margin:4px 0 12px}.qty button{width:44px;height:44px;border-radius:10px;border:1px solid var(--mut);background:none;color:var(--ink);font-size:22px}.qty b{min-width:28px;text-align:center;font-size:18px}
 .order{width:100%;font:inherit;font-weight:700;font-size:17px;border:0;border-radius:12px;padding:12px;background:var(--or);color:#141414;min-height:48px}
 .order.m{background:#0866ff;color:#fff;margin-top:8px}
+.fr{font-size:14px;font-weight:600;color:#1b8a3a;margin:6px 0 0;text-align:center}.fr.up{color:#b86e00}
 .msg{font-size:13px;color:var(--mut);margin-top:8px;text-align:center;word-break:break-word}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 a.order{display:block;text-align:center;text-decoration:none;box-sizing:border-box}
@@ -99,10 +100,10 @@ body.hc main{padding-bottom:96px}
 <div class="toast" id="toast" hidden></div>
 <dialog id="sdlg"><div class="ch"><h2>🛒 ជ្រើសរូប និងចំនួន</h2><button class="x" id="scls" aria-label="បិទ">✕</button></div>
 <div class="sl" id="slist"></div>
-<div class="sf"><div class="tt"><span>សរុប (មិនទាន់គិតថ្លៃដឹក)</span><b id="stot">$0</b></div><button class="order go" id="sgo">បន្ត · ដាក់លេខ និងទីតាំង ›</button><div class="msg" id="smg"></div></div></dialog>
+<div class="sf"><div class="tt"><span>សរុប (មិនទាន់គិតថ្លៃដឹក)</span><b id="stot">$0</b></div><p class="fr" id="sfree" hidden></p><button class="order go" id="sgo">បន្ត · ដាក់លេខ និងទីតាំង ›</button><div class="msg" id="smg"></div></div></dialog>
 <dialog id="cdlg"><div class="ch"><h2>🛒 កន្ត្រករបស់ខ្ញុំ</h2><button class="x" id="ccls" aria-label="បិទ">✕</button></div>
 <div class="cl" id="clist"></div>
-<div class="sum" id="csum"><div><span>ទំនិញ</span><span id="csub">$0</span></div><div><span>ថ្លៃដឹក</span><span id="cship">រើសខាងក្រោម</span></div><div class="tt"><span>សរុប</span><b id="ctot">$0</b></div></div>
+<div class="sum" id="csum"><div><span>ទំនិញ</span><span id="csub">$0</span></div><div><span>ថ្លៃដឹក</span><span id="cship">រើសខាងក្រោម</span></div><div class="tt"><span>សរុប</span><b id="ctot">$0</b></div><p class="fr" id="cfree" hidden></p></div>
 <div class="cf" id="cf"><p class="ship" id="shipn">តម្លៃនេះមិនទាន់គិតថ្លៃដឹកទេ · ហាងនឹងទូរស័ព្ទបញ្ជាក់ថ្លៃដឹក</p>
 <div class="frm"><label>លេខទូរស័ព្ទ *<input id="fph" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="012 345 678"></label>
 <label>ទីតាំងដឹក *<textarea id="fad" rows="2" maxlength="200" placeholder="ផ្ទះលេខ ផ្លូវ ភូមិ សង្កាត់ ខណ្ឌ ឬខេត្ត"></textarea></label>
@@ -209,7 +210,7 @@ function sdraw(){
     else{var k=p.cols.length===1?p.cols[0].c:p.c;h+='<div class="sq" data-c="'+esc(k)+'"><span>ចំនួន</span><button data-a="m" aria-label="ដក">−</button><b>'+(SQ[k]||0)+'</b><button data-a="p" aria-label="បន្ថែម">+</button></div>';}
     return h+'</div>';}).join('');
   [].forEach.call($('slist').querySelectorAll('img[data-i]'),function(im){var c=im.getAttribute('data-i');if(imgs[c])im.src=imgs[c];else need(c,im.getAttribute('data-b'));});
-  $('stot').textContent=money(stotal());
+  $('stot').textContent=money(stotal());freeSet('sfree',stotal()+total());
 }
 function sprice(c){var f=find(c);return f?(f.k&&f.k.p?f.k.p:f.p.p):0;}
 function stotal(){return Object.keys(SQ).reduce(function(a,c){return a+sprice(c)*SQ[c];},0);}
@@ -229,6 +230,8 @@ function count(){return cart.reduce(function(a,e){return a+e.q;},0);}
 function zone(){var r=document.querySelector('input[name=z]:checked');return r?r.value:'';}
 function pay(){var r=document.querySelector('input[name=y]:checked');return r?r.value:'cod';}
 function fee(){var s=D.ship||{},z=zone();if(!z)return undefined;var f=s[z];if(s.free&&total()>=s.free)return 0;return f===null||f===undefined?null:f;}
+function freeLine(t,z){var s=D.ship||{},f=z?s[z]:undefined;if(!s.free||!(t>0))return '';if(t>=s.free-0.001)return '✅ ដឹកឥតគិតថ្លៃ · ទំនិញចាប់ពី '+money(s.free);if(f===0)return '';return '🚚 ថែមទំនិញ '+money(Math.round((s.free-t)*100)/100)+' ទៀត ដឹកឥតគិតថ្លៃ';}
+function freeSet(id,t){var l=freeLine(t,zone()),e=$(id);e.textContent=l;e.hidden=!l;e.classList.toggle('up',/^🚚/.test(l));}
 function feeT(f){return f===undefined?'រើសខាងក្រោម':f===null?'ហាងនឹងបញ្ជាក់':f?money(f):'ហ្វ្រីដឹក';}
 function grand(){var f=fee();return total()+(f>0?f:0);}
 function text(short){
@@ -236,10 +239,10 @@ function text(short){
   if(typeof f==='number')return t+'\nដឹកទៅ: '+(zone()==='pp'?'ភ្នំពេញ':'ខេត្ត')+'\nថ្លៃដឹក: '+feeT(f)+'\nសរុប: '+money(grand());
   return t+'\nសរុប: '+money(total())+(short?'':' (មិនទាន់គិតថ្លៃដឹក)');
 }
-function shipNote(){var s=D.ship||{},a=[];if(s.pp!==null&&s.pp!==undefined)a.push('ភ្នំពេញ '+feeT(s.pp));if(s.pv!==null&&s.pv!==undefined)a.push('ខេត្ត '+feeT(s.pv));if(s.free)a.push('ទិញចាប់ពី '+money(s.free)+' ហ្វ្រីដឹក');
+function shipNote(){var s=D.ship||{},a=[];if(s.pp!==null&&s.pp!==undefined)a.push('ភ្នំពេញ '+feeT(s.pp));if(s.pv!==null&&s.pv!==undefined)a.push('ខេត្ត '+feeT(s.pv));if(s.free)a.push('ហ្វ្រីដឹក ពេលតម្លៃទំនិញចាប់ពី '+money(s.free)+' (មិនរាប់ថ្លៃដឹក)');
   $('zpp').textContent=s.pp!==null&&s.pp!==undefined?feeT(s.pp):'';$('zpv').textContent=s.pv!==null&&s.pv!==undefined?feeT(s.pv):'';
   $('shipn').textContent=(a.length?'ថ្លៃដឹក: '+a.join(' · '):'ហាងនឹងទូរស័ព្ទបញ្ជាក់ថ្លៃដឹក')+(s.terms?' · '+s.terms:'');}
-function sums(){$('csub').textContent=money(total());$('cship').textContent=feeT(fee());$('ctot').textContent=money(grand());}
+function sums(){$('csub').textContent=money(total());$('cship').textContent=feeT(fee());$('ctot').textContent=money(grand());freeSet('cfree',total());}
 function mlink(){return MT?'':(D.fb||'');}
 function bar(){var n=count();$('cbar').hidden=!n;document.body.classList.toggle('hc',!!n);$('cn').textContent=n;$('ct').textContent=money(total());}
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){$('toast').hidden=true;},2600);}
@@ -255,7 +258,7 @@ function doneHtml(d){
   var row=function(a,b,c){return '<div'+(c?' class="tt"':'')+'><span>'+esc(a)+'</span><span>'+esc(b)+'</span></div>';};
   return '<div class="done"><b>✅ បានទទួលកុម្ម៉ង់</b><p>លេខកុម្ម៉ង់ <strong>'+esc(d.id)+'</strong></p>'
   +'<div class="dl">'+d.lines.map(function(e){var s=imgs[e.im]||'';return '<div class="pk">'+(s?'<img src="'+esc(s)+'" alt="">':'<span class="ph"></span>')+'<i>×'+e.q+'</i>'+esc(e.c)+'</div>';}).join('')+'</div>'
-  +'<div class="dsum">'+row('ទំនិញ',money(d.sub))+row('ថ្លៃដឹក',d.tbd?'ហាងនឹងបញ្ជាក់':(d.ship?money(d.ship):'ហ្វ្រីដឹក'))+row('សរុប',money(d.total)+(d.tbd?' + ថ្លៃដឹក':''),1)
+  +'<div class="dsum">'+row('ទំនិញ',money(d.sub))+row('ថ្លៃដឹក',d.tbd?'ហាងនឹងបញ្ជាក់':(d.ship?money(d.ship):'ហ្វ្រីដឹក'))+row('សរុប',money(d.total)+(d.tbd?' + ថ្លៃដឹក':''),1)+(function(){var l=freeLine(d.sub,d.z);return l?'<p class="fr'+(/^🚚/.test(l)?' up':'')+'">'+esc(l)+'</p>':'';})()
   +row('លេខ',d.ph)+row('ទីតាំង',d.a)+row('ដឹកទៅ',(d.z==='pp'?'ភ្នំពេញ':d.z==='pv'?'ខេត្ត':'-')+' · '+(d.y==='pre'?'បង់មុន ABA':'COD'))+'</div>'
   +(d.y==='pre'?'<p class="info">💳 បង់មុន ABA'+(d.info?': '+esc(d.info):' · ហាងនឹងផ្ញើព័ត៌មានបង់ប្រាក់')+'</p>':'')
   +(D.ship&&D.ship.terms?'<p class="info">📌 '+esc(D.ship.terms)+'</p>':'')
