@@ -40,7 +40,7 @@ dialog::backdrop{background:#000a}
 .cols{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .cols button{font:inherit;font-size:14px;border:2px solid var(--mut);background:none;color:var(--ink);border-radius:10px;padding:4px 8px;min-height:44px;display:flex;align-items:center;gap:6px}
 .cols button img{width:34px;height:34px;object-fit:cover;border-radius:6px}
-.cols button.on{border-color:var(--or);font-weight:600}.cols button:disabled{opacity:.4;text-decoration:line-through}
+.cols .lb{width:100%;font-size:13px;color:var(--mut);margin-bottom:-2px}.price small{font-size:11px;font-weight:400;margin-right:3px}.cols button.on{border-color:var(--or);font-weight:600}.cols button:disabled{opacity:.4;text-decoration:line-through}
 .qty{display:flex;align-items:center;gap:10px;margin:4px 0 12px}.qty button{width:44px;height:44px;border-radius:10px;border:1px solid var(--mut);background:none;color:var(--ink);font-size:22px}.qty b{min-width:28px;text-align:center;font-size:18px}
 .order{width:100%;font:inherit;font-weight:700;font-size:17px;border:0;border-radius:12px;padding:12px;background:var(--or);color:#141414;min-height:48px}
 .order.m{background:#0866ff;color:#fff;margin-top:8px}
@@ -119,6 +119,7 @@ var money=function(n){n=Math.round(n*100)/100;return '$'+(Math.round(n*100)%100?
 function get(q){return fetch(API+(API.indexOf('?')<0?'?':'&')+q).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
 function setUrl(){var u=new URLSearchParams();if(cat)u.set('c',cat);if(sub)u.set('s',sub);if(cur)u.set('p',cur.c);var s=u.toString();try{history.replaceState(null,'',location.pathname+(s?'?'+s:''));}catch(e){}}
 function catName(c){var x=(D.cats||[]).filter(function(k){return k.c===c;})[0];return x?x.n:c;}
+function lo(p){var v=p.cols.filter(function(x){return x.ok;}).map(function(x){return x.p||p.p;});if(v.length<2||Math.min.apply(null,v)===Math.max.apply(null,v))return 0;return Math.min.apply(null,v);}
 function list(){var q=$('q').value.trim().toLowerCase();return D.items.filter(function(p){return(!cat||p.k===cat)&&(!sub||p.s===sub)&&(!q||p.n.toLowerCase().indexOf(q)>=0||p.c.toLowerCase().indexOf(q)>=0||p.cols.some(function(x){return x.c.toLowerCase().indexOf(q)>=0;}));});}
 function chips(){
   var cs=D.cats.filter(function(k){return D.items.some(function(p){return p.k===k.c;});});
@@ -133,7 +134,7 @@ function draw(){
   var L=list();chips();
   $('ttl').textContent=sub||(cat?catName(cat):'ទំនិញមានស្តុក');
   $('cnt').textContent=L.length+' មុខមានស្តុក · Update '+D.at;
-  $('grid').innerHTML=L.map(function(p){return '<button class="card" data-c="'+esc(p.c)+'"><div class="ph">'+(p.t?'<img data-i="'+esc(p.t)+'"'+(p.tb?' data-b="1"':'')+' alt="">':'')+'<span class="price">'+(p.o?'<s>'+money(p.o)+'</s>':'')+money(p.p)+'</span>'+(p.low?'<span class="low">នៅសល់តិច</span>':'')+'</div><div class="info"><div class="nm">'+esc(p.n)+'</div><div class="cd">'+esc(p.c)+'</div>'+(p.cols.length>1?'<div class="dots">'+p.cols.filter(function(x){return x.ok;}).map(function(x){return '<i>'+esc(x.x)+'</i>';}).join('')+'</div>':'')+'</div></button>';}).join('')||'<p class="empty">មិនមានទំនិញ</p>';
+  $('grid').innerHTML=L.map(function(p){return '<button class="card" data-c="'+esc(p.c)+'"><div class="ph">'+(p.t?'<img data-i="'+esc(p.t)+'"'+(p.tb?' data-b="1"':'')+' alt="">':'')+'<span class="price">'+(lo(p)?'<small>ចាប់ពី</small>'+money(lo(p)):(p.o?'<s>'+money(p.o)+'</s>':'')+money(p.p))+'</span>'+(p.low?'<span class="low">នៅសល់តិច</span>':'')+'</div><div class="info"><div class="nm">'+esc(p.n)+'</div><div class="cd">'+esc(p.c)+'</div>'+(p.cols.length>1?'<div class="dots">'+p.cols.filter(function(x){return x.ok;}).map(function(x){return '<i>'+esc(x.x)+'</i>';}).join('')+'</div>':'')+'</div></button>';}).join('')||'<p class="empty">មិនមានទំនិញ</p>';
   watch();
 }
 function watch(){
@@ -161,7 +162,7 @@ function open(c){
   cur=D.items.filter(function(p){return p.c===c;})[0];if(!cur)return;qty=1;
   var ok=cur.cols.filter(function(x){return x.ok;});pick=cur.cols.length?(cur.cols.filter(function(x){return x.c===cur.m;})[0]||ok[0]||cur.cols[0]):null;
   $('dnm').textContent=cur.n;
-  $('dcols').innerHTML=cur.cols.length>1?cur.cols.map(function(x){return '<button data-x="'+esc(x.c)+'" '+(x.ok?'':'disabled')+'>'+(x.i?'<img data-i="'+esc(x.c)+'" alt="">':'')+'<span>'+esc(x.x)+(x.l&&x.l!==x.x?' · '+esc(x.l):'')+(x.ok?'':' · អស់')+'</span></button>';}).join(''):'';
+  $('dcols').innerHTML=cur.cols.length>1?'<span class="lb">'+(cur.v==='s'?'ទំហំ':'ពណ៌ / ម៉ូដ')+'</span>'+cur.cols.map(function(x){return '<button data-x="'+esc(x.c)+'" '+(x.ok?'':'disabled')+'>'+(x.i?'<img data-i="'+esc(x.c)+'" alt="">':'')+'<span>'+esc(x.x)+(x.l&&x.l!==x.x?' · '+esc(x.l):'')+(cur.v==='s'?' · '+money(x.p||cur.p):'')+(x.ok?'':' · អស់')+'</span></button>';}).join(''):'';
   cur.cols.forEach(function(x){if(x.i)need(x.c);});need(cur.t,cur.tb);
   $('omsg').textContent='ដាក់ទំនិញច្រើនមុខចូលកន្ត្រកបាន រួចផ្ញើសារកុម្ម៉ង់តែម្តង';
   show();if(!$('dlg').open){if($('dlg').showModal)$('dlg').showModal();else $('dlg').setAttribute('open','');}setUrl();
