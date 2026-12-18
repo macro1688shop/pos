@@ -83,9 +83,12 @@ body.hc main{padding-bottom:96px}
 .sf{position:sticky;bottom:0;background:var(--bg);padding:10px 16px 14px;border-top:1px solid light-dark(#0001,#fff1)}.sf .tt{display:flex;justify-content:space-between;font-size:17px;margin-bottom:8px}
 .done{text-align:center;padding:18px 8px 8px}.done b{display:block;font-size:20px;color:#1b8a3a;margin-bottom:6px}.done p{margin:4px 0;color:var(--ink)}
 .err{color:#c62828;font-weight:600}
+.cp{display:inline-flex;align-items:center;justify-content:center;gap:3px;border:1px solid var(--mut);background:none;color:var(--ink);border-radius:8px;font:inherit;font-size:12px;line-height:1;padding:0 8px;min-height:30px;min-width:44px;margin-left:6px;vertical-align:middle;cursor:pointer;-webkit-user-select:none;user-select:none}.cp.ok{border-color:#1b8a3a;color:#1b8a3a;font-weight:700}
+.cd{display:flex;align-items:center;flex-wrap:wrap;gap:2px}
+.back{margin-left:auto;color:#fff;text-decoration:none;border:1px solid #fff6;border-radius:10px;padding:6px 12px;font-size:15px;font-weight:600;min-height:40px;display:inline-flex;align-items:center}
 .lnk{display:block;margin:10px auto 0;border:0;background:none;color:var(--mut);font:inherit;font-size:14px;text-decoration:underline;min-height:40px}
 </style></head><body>
-<header><div class="brand"><span class="logo" id="logo">M</span><span id="shop">Macro1688</span></div>
+<header><div class="brand"><span class="logo" id="logo">M</span><span id="shop">Macro1688</span><a class="back" id="back" href="./" hidden>‹ ត្រឡប់</a></div>
 <h1 id="ttl">ទំនិញមានស្តុក</h1><p class="sub" id="cnt">កំពុងផ្ទុក...</p></header>
 <div class="bar"><nav class="chips" id="chips"></nav><nav class="chips s" id="subs" hidden></nav><div class="search"><input id="q" type="search" placeholder="ស្វែងរកឈ្មោះ ឬកូដ..." autocomplete="off"></div></div>
 <main id="grid"></main>
@@ -145,7 +148,7 @@ function draw(){
   var L=list();chips();
   $('ttl').textContent=sub||(cat?catName(cat):'ទំនិញមានស្តុក');
   $('cnt').textContent=L.length+' មុខមានស្តុក · Update '+D.at;
-  $('grid').innerHTML=L.map(function(p){return '<button class="card" data-c="'+esc(p.c)+'"><div class="ph">'+(p.t?'<img data-i="'+esc(p.t)+'"'+(p.tb?' data-b="1"':'')+' alt="">':'')+'<span class="price">'+(lo(p)?'<small>ចាប់ពី</small>'+money(lo(p)):(p.o?'<s>'+money(p.o)+'</s>':'')+money(p.p))+'</span>'+(p.low?'<span class="low">នៅសល់តិច</span>':'')+'</div><div class="info"><div class="nm">'+esc(p.n)+'</div><div class="cd">'+esc(p.c)+'</div>'+(p.cols.length>1?'<div class="dots">'+p.cols.filter(function(x){return x.ok;}).map(function(x){return '<i>'+esc(x.x)+'</i>';}).join('')+'</div>':'')+'</div></button>';}).join('')||'<p class="empty">មិនមានទំនិញ</p>';
+  $('grid').innerHTML=L.map(function(p){return '<button class="card" data-c="'+esc(p.c)+'"><div class="ph">'+(p.t?'<img data-i="'+esc(p.t)+'"'+(p.tb?' data-b="1"':'')+' alt="">':'')+'<span class="price">'+(lo(p)?'<small>ចាប់ពី</small>'+money(lo(p)):(p.o?'<s>'+money(p.o)+'</s>':'')+money(p.p))+'</span>'+(p.low?'<span class="low">នៅសល់តិច</span>':'')+'</div><div class="info"><div class="nm">'+esc(p.n)+'</div><div class="cd">'+esc(p.c)+'<span class="cp" role="button" tabindex="0" data-cp="'+esc(p.c)+'" aria-label="Copy '+esc(p.c)+'">📋</span></div>'+(p.cols.length>1?'<div class="dots">'+p.cols.filter(function(x){return x.ok;}).map(function(x){return '<i>'+esc(x.x)+'</i>';}).join('')+'</div>':'')+'</div></button>';}).join('')||'<p class="empty">មិនមានទំនិញ</p>';
   watch();
 }
 function watch(){
@@ -195,7 +198,7 @@ function open(c){
 }
 function show(){
   if(!cur)return;var code=pick?pick.c:cur.c, pr=pick&&pick.p?pick.p:cur.p, old=pick&&pick.p?pick.o:cur.o;
-  $('dcd').textContent=code+(pick&&pick.l&&pick.l!==pick.x?' · '+pick.l:'');
+  $('dcd').innerHTML=esc(code)+(pick&&pick.l&&pick.l!==pick.x?' · '+esc(pick.l):'')+'<button class="cp" type="button" data-cp="'+esc(code)+'">📋 Copy</button>';
   $('dpr').innerHTML=money(pr)+(old?'<s>'+money(old)+'</s>':'');
   var b=bigs[code]||'', s=imgs[pick&&pick.i?code:cur.t]||imgs[cur.t]||'';
   if(pick&&pick.b)bigOf(code);else if(!pick&&cur.b)bigOf(code);
@@ -309,7 +312,15 @@ $('dlg').addEventListener('close',function(){cur=null;pick=null;setUrl();});
 $('chips').onclick=function(e){var b=e.target.closest('button');if(b){cat=b.dataset.k;sub='';setUrl();draw();window.scrollTo(0,0);}};
 $('subs').onclick=function(e){var b=e.target.closest('button');if(b){sub=b.dataset.s;setUrl();draw();}};
 $('q').oninput=function(){clearTimeout(draw.t);draw.t=setTimeout(draw,150);};
-$('grid').onclick=function(e){var b=e.target.closest('.card');if(b)open(b.dataset.c);};
+function cpTap(e){var t=e.target.closest('[data-cp]');if(!t)return false;e.preventDefault();e.stopPropagation();var c=t.getAttribute('data-cp'),was=t.innerHTML;
+  copy(c).then(function(ok){t.classList.toggle('ok',!!ok);t.textContent=ok?'✅':'✕';if(ok&&!$('dlg').open)toast('✅ ចម្លងកូដ '+c);clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('ok');t.innerHTML=was;},1500);});return true;}
+$('grid').onclick=function(e){if(cpTap(e))return;var b=e.target.closest('.card');if(b)open(b.dataset.c);};
+$('grid').onkeydown=function(e){if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-cp]'))cpTap(e);};
+$('dcd').onclick=function(e){cpTap(e);};
+(function(){var sa=window.navigator.standalone===true;try{sa=sa||matchMedia('(display-mode: standalone)').matches;}catch(e){}
+  var fromPos=/googleusercontent\.com|script\.google\.com|github\.io\/pos\/?(index\.html)?($|[?#])/.test(document.referrer||'');
+  if(!(sa||fromPos||U.get('back')))return;var b=$('back');b.hidden=false;
+  b.onclick=function(e){e.preventDefault();if(history.length>1){var h=location.href;history.back();setTimeout(function(){if(location.href===h)location.href='./';},600);}else location.href='./';};})();
 $('dcols').onclick=function(e){var b=e.target.closest('button');if(b&&!b.disabled){pick=cur.cols.filter(function(x){return x.c===b.dataset.x;})[0];show();}};
 $('qm').onclick=function(){if(qty>1){qty--;show();}};$('qp').onclick=function(){if(qty<99){qty++;show();}};
 $('cls').onclick=close;
