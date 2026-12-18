@@ -198,6 +198,8 @@
       if (!k || /^[A-Za-z0-9]{20,80}$/.test(k)) put(k);
       return;
     }
+    // The POS lost its login after a reload: it asks for the key this app saved.
+    if (d.pos_kq) { try { e.source.postMessage({ pos_k_is: get() }, e.origin); } catch (err) {} return; }
     // The POS asks whether this page can scan for it.
     if (d.pos_hello) { window.__posUp = 1; const fb0 = document.getElementById('fbar'); if (fb0) fb0.remove(); try { e.source.postMessage({ pos_wrap: 3, scan: 1, share: canFiles() ? 1 : 0 }, e.origin); } catch (err) {} return; }
     // The POS sends a product photo or an order text to share to Messenger.
