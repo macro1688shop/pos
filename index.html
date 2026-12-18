@@ -198,6 +198,8 @@
       if (!k || /^[A-Za-z0-9]{20,80}$/.test(k)) put(k);
       return;
     }
+    // The POS tells which page is open, so a reload opens the same page again.
+    if (typeof d.pos_route === 'string') { if (/^x?[a-z]{2,20}$/.test(d.pos_route)) { try { localStorage.setItem('pos_page', d.pos_route + '|' + Date.now()); } catch (err) {} } return; }
     // The POS lost its login after a reload: it asks for the key this app saved.
     if (d.pos_kq) { try { e.source.postMessage({ pos_k_is: get() }, e.origin); } catch (err) {} return; }
     // The POS asks whether this page can scan for it.
@@ -216,7 +218,9 @@
   const pg = (new URLSearchParams(location.search).get('page') || '').toLowerCase();
   const qs = [];
   if (k) qs.push('k=' + encodeURIComponent(k));
-  if (/^x?[a-z]{2,20}$/.test(pg)) qs.push('page=' + pg);
+  let pg2 = pg;
+  if (!pg2) { try { const m = /^(x?[a-z]{2,20})\|(\d+)$/.exec(localStorage.getItem('pos_page') || ''); if (m && Date.now() - Number(m[2]) < 6 * 3600000 && m[1] !== 'dashboard') pg2 = m[1]; } catch (err) {} }
+  if (/^x?[a-z]{2,20}$/.test(pg2)) qs.push('page=' + pg2);
   // ?page=xdesk&id=D2612… opens that Order Desk order (button under a Facebook order card in Telegram)
   const oid = new URLSearchParams(location.search).get('id') || '';
   if (pg === 'xdesk' && /^D\d{8,20}$/.test(oid)) qs.push('id=' + oid);
