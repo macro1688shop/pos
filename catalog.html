@@ -234,9 +234,9 @@ function count(){return cart.reduce(function(a,e){return a+e.q;},0);}
 function zone(){var r=document.querySelector('input[name=z]:checked');return r?r.value:'';}
 function pay(){if(zone()!=='pv')return 'cod';var r=document.querySelector('input[name=y]:checked');return r?r.value:'cod';}
 function pmin(){var n=new Date();return (n.getUTCHours()*60+n.getUTCMinutes()+420)%1440;}
-function win(z){if(z!=='pp')return '';var t=pmin();return t<520?'ថ្ងៃនេះ 11 AM–2 PM':t<810?'ថ្ងៃនេះ 4 PM–6 PM':'ថ្ងៃស្អែក 11 AM–2 PM';}
+function win(z){if(z!=='pp')return '';var t=pmin();return t<510?'ថ្ងៃនេះ 11 AM–2 PM':t<810?'ថ្ងៃនេះ 4:30 PM–6 PM':'ថ្ងៃស្អែក 11 AM–2 PM';}
 function zUi(){var z=zone(),e=$('ztime');$('fy').hidden=z!=='pv';if(z!=='pp'){e.hidden=true;return;}var w=win(z);
-  e.textContent='🕘 Order មុនម៉ោង 8:40 AM ដឹកជូន 11 AM–2 PM · Order ម៉ោង 8:40 AM–1:30 PM ដឹកជូន 4 PM–6 PM · ក្រោយ 1:30 PM ដឹកថ្ងៃស្អែក 11 AM–2 PM · កុម្ម៉ង់ឥឡូវ ដឹកជូន '+w;e.hidden=false;}
+  e.textContent='🕘 Order មុនម៉ោង 8:30 AM ដឹកជូន 11 AM–2 PM · Order ម៉ោង 8:30 AM–1:30 PM ដឹកជូន 4:30 PM–6 PM · ក្រោយ 1:30 PM ដឹកថ្ងៃស្អែក 11 AM–2 PM · កុម្ម៉ង់ឥឡូវ ដឹកជូន '+w;e.hidden=false;}
 function zname(z){return z==='pp'?'ភ្នំពេញ · ដឹកធម្មតា':z==='px'?'ភ្នំពេញ · ដឹករហ័ស':z==='pv'?'ផ្ញើតាមខេត្ត':'-';}
 function rate(z,y){var s=D.ship||{};if(z==='px')return {f:null,fr:0};return z==='pv'&&y!=='pre'?{f:s.pv,fr:s.freePv||0}:{f:s.pp,fr:s.free||0};}
 function fee(){var z=zone();if(!z)return undefined;var r=rate(z,pay());if(r.fr&&total()>=r.fr)return 0;return r.f===null||r.f===undefined?null:r.f;}
