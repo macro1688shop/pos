@@ -154,7 +154,7 @@
   // ---------- share screen (photo or text for Messenger) ----------
   let sh = null;
   function canFiles() { try { return !!(navigator.canShare && navigator.share && window.File && navigator.canShare({ files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] })); } catch (e) { return false; } }
-  function closeShare() { if (sh && sh.url) URL.revokeObjectURL(sh.url); sh = null; $('shr').classList.remove('on'); $('shm').textContent = ''; }
+  function closeShare() { if (sh && sh.url) URL.revokeObjectURL(sh.url); if (sh && sh.urls) sh.urls.forEach(u => URL.revokeObjectURL(u)); sh = null; $('shr').classList.remove('on'); $('shm').textContent = ''; }
   function openShare(d) {
     closeShare();
     const m = $('shm'), title = String(d.title || '').slice(0, 60);
@@ -166,6 +166,17 @@
       $('sht').textContent = '🖼 ' + title;
       $('shh').textContent = canFiles() ? 'ចុច 📤 Share → Messenger · ឬចុចលើរូបឲ្យយូរ → Save to Photos' : 'ចុចលើរូបឲ្យយូរ → Save ឬ Copy រួចភ្ជាប់ក្នុង Messenger';
       $('shs').style.display = canFiles() ? '' : 'none'; $('shc').style.display = 'none';
+    } else if (d.kind === 'imgs') {
+      // several product photos at once (POS «រករូប ផ្ញើភ្ញៀវ»), at most 8
+      const L = Array.isArray(d.list) ? d.list.slice(0, 8).filter(x => x && x.buf instanceof ArrayBuffer && x.buf.byteLength <= 15e6 && /^image\/(jpeg|png)$/.test(x.type)) : [];
+      if (!L.length) return;
+      const files = L.map((x, i) => new File([x.buf], String(x.name || '').replace(/[^\w.\-]/g, '').slice(0, 60) || 'photo' + (i + 1) + '.jpg', { type: x.type })), urls = files.map(f => URL.createObjectURL(f));
+      sh = { files, urls }; const g = document.createElement('div'); g.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;align-self:flex-start';
+      urls.forEach((u, i) => { const img = document.createElement('img'); img.src = u; img.alt = files[i].name; img.style.cssText = 'width:100%;max-height:none'; g.appendChild(img); }); m.appendChild(g);
+      let ok = false; try { ok = canFiles() && navigator.canShare({ files }); } catch (e) {}
+      $('sht').textContent = '🖼 ' + files.length + ' រូប';
+      $('shh').textContent = ok ? 'ចុច 📤 Share → «Save ' + files.length + ' Images» រួចជ្រើសរូបក្នុង Chat' : 'ចុចលើរូបឲ្យយូរ → Save to Photos';
+      $('shs').style.display = ok ? '' : 'none'; $('shc').style.display = 'none';
     } else {
       const text = String(d.text || '').slice(0, 5000); if (!text) return;
       sh = { text }; const pre = document.createElement('pre'); pre.textContent = text; m.appendChild(pre);
@@ -177,8 +188,8 @@
   $('shx').addEventListener('click', () => closeShare());
   $('shs').addEventListener('click', async () => {
     if (!sh) return;
-    try { await navigator.share(sh.file ? { files: [sh.file] } : { text: sh.text }); closeShare(); }
-    catch (e) { if (!e || e.name !== 'AbortError') $('shh').textContent = 'Share មិនបាន · ' + (sh && sh.file ? 'ចុចលើរូបឲ្យយូរ → Save' : 'ចុច 📋 Copy'); }
+    try { await navigator.share(sh.files ? { files: sh.files } : sh.file ? { files: [sh.file] } : { text: sh.text }); closeShare(); }
+    catch (e) { if (!e || e.name !== 'AbortError') $('shh').textContent = 'Share មិនបាន · ' + (sh && (sh.file || sh.files) ? 'ចុចលើរូបឲ្យយូរ → Save' : 'ចុច 📋 Copy'); }
   });
   $('shc').addEventListener('click', async () => {
     if (!sh || !sh.text) return; let ok = false;
@@ -203,7 +214,7 @@
     // The POS lost its login after a reload: it asks for the key this app saved.
     if (d.pos_kq) { try { e.source.postMessage({ pos_k_is: get() }, e.origin); } catch (err) {} return; }
     // The POS asks whether this page can scan for it.
-    if (d.pos_hello) { window.__posUp = 1; const fb0 = document.getElementById('fbar'); if (fb0) fb0.remove(); try { e.source.postMessage({ pos_wrap: 3, scan: 1, share: canFiles() ? 1 : 0 }, e.origin); } catch (err) {} return; }
+    if (d.pos_hello) { window.__posUp = 1; const fb0 = document.getElementById('fbar'); if (fb0) fb0.remove(); try { e.source.postMessage({ pos_wrap: 4, scan: 1, share: canFiles() ? 1 : 0 }, e.origin); } catch (err) {} return; }
     // The POS sends a product photo or an order text to share to Messenger.
     if (typeof d.pos_share === 'string' && /^[A-Za-z0-9]{1,40}$/.test(d.pos_share)) { openShare(d); return; }
     // The POS asks to scan a barcode (multi = keep the camera open for many scans).
